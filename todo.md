@@ -1,0 +1,9 @@
+- [ ] generate randomized levels and render them on screen
+- [ ] set camera in the center of the level and move it around
+- [ ] add player character and make camera follow it
+- [ ] add collisions with the level
+- [ ] add enemies and make them follow the player
+- [ ] make enemy spawner
+- [ ] add enemy damage and collision
+- [ ] add health bars for characters
+- [ ] add upgrade system
