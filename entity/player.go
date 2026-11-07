@@ -59,12 +59,18 @@ func (p *Player) Update(dt float32) {
 	if rl.IsKeyDown(rl.KeyA) {
 		p.X -= dt * speed
 		p.direction = left
-	} else if rl.IsKeyDown(rl.KeyD) {
+	}
+
+	if rl.IsKeyDown(rl.KeyD) {
 		p.X += dt * speed
 		p.direction = right
-	} else if rl.IsKeyDown(rl.KeyW) {
+	}
+
+	if rl.IsKeyDown(rl.KeyW) {
 		p.Y -= dt * speed
-	} else if rl.IsKeyDown(rl.KeyS) {
+	}
+
+	if rl.IsKeyDown(rl.KeyS) {
 		p.Y += dt * speed
 	}
 }

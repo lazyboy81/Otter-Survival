@@ -21,7 +21,7 @@ func Init() {
 	GTextures["fences"] = rl.LoadTexture("assets/pictures/Tiles/fences.png")
 	GTextures["industrial"] = rl.LoadTexture("assets/pictures/Tiles/industrial_architecture.png")
 
-	GTextures["player"] = rl.LoadTexture("assets/pictures/Players/Tilemap/tilemap_packed.png")
+	GTextures["player"] = rl.LoadTexture("assets/pictures/Players/tilemap_packed.png")
 
 }
 
