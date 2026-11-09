@@ -11,22 +11,31 @@ const (
 	rectHeight = 16
 )
 
-var (
+type Tile struct {
 	tileSrc  rl.Rectangle
 	tileDest rl.Rectangle
-)
-
-func Init() {
-	tileSrc = rl.NewRectangle(0, 0, rectWidth, rectHeight)
-	tileDest = rl.NewRectangle(0, 0, rectWidth, rectHeight)
 }
 
-func GenerateMap(width, height int) {
+type Tiles []Tile
+
+func (t Tiles) Render() {
+	for _, tile := range t {
+		rl.DrawTexturePro(assets.GTextures["stone"], tile.tileSrc, tile.tileDest, rl.NewVector2(0, 0), 0, rl.White)
+	}
+}
+
+func GenerateMap(width, height int) Tiles {
+	result := make(Tiles, width*height)
+
+	tileSrc := rl.NewRectangle(0, 0, rectWidth, rectHeight)
 	tileSrc.X = rectWidth * 0
 	tileSrc.Y = rectHeight * 3
 	for i := 0; i < width*height; i++ {
+		tileDest := rl.NewRectangle(0, 0, rectWidth, rectHeight)
 		tileDest.X = rectWidth * float32(i%width)
 		tileDest.Y = rectHeight * float32(i/width)
-		rl.DrawTexturePro(assets.GTextures["stone"], tileSrc, tileDest, rl.NewVector2(0, 0), 0, rl.White)
+		result = append(result, Tile{tileSrc: tileSrc, tileDest: tileDest})
 	}
+
+	return result
 }

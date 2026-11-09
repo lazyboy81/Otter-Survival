@@ -1,9 +1,9 @@
 package main
 
 import (
+	"fmt"
 	"otter-survival/assets"
 	"otter-survival/entity"
-	"otter-survival/map_maker"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -11,8 +11,6 @@ import (
 var (
 	screenWidth  = 1280
 	screenHeight = 720
-	VWidth       = 512
-	VHeight      = 288
 )
 
 func main() {
@@ -24,33 +22,38 @@ func main() {
 
 	assets.Init()
 	defer assets.Deinit()
-	map_maker.Init()
 
-	virtualWindow := rl.LoadRenderTexture(int32(VWidth), int32(VHeight))
-	defer rl.UnloadRenderTexture(virtualWindow)
+	player := entity.NewPlayer(float32(screenWidth/2-8), float32(screenHeight/2-8), entity.Otter)
 
-	srcTexture := rl.NewRectangle(0, 0, float32(VWidth), float32(-VHeight))
-	dstTexture := rl.NewRectangle(0, 0, float32(screenWidth), float32(screenHeight))
+	camera := rl.NewCamera2D(
+		rl.NewVector2(float32(rl.GetRenderWidth()/2), float32(rl.GetRenderHeight()/2)),
+		rl.NewVector2(player.X+12, player.Y+12),
+		0.0,
+		3.0,
+	)
 
-	player := entity.NewPlayer(float32(VWidth/2-8), float32(VHeight/2-8), entity.Otter)
+	//tiles := map_maker.GenerateMap(VWidth, VHeight)
 
-	//map_maker.GenerateMap(screenWidth, screenHeight)
 	for !rl.WindowShouldClose() {
 
 		player.Update(rl.GetFrameTime())
-
-		rl.BeginTextureMode(virtualWindow)
-		rl.ClearBackground(rl.Black)
-
-		player.Render()
-
-		rl.EndTextureMode()
+		camera.Target.X = player.X + 12
+		camera.Target.Y = player.Y + 12
 
 		rl.BeginDrawing()
 		rl.ClearBackground(rl.Black)
 
-		rl.DrawTexturePro(virtualWindow.Texture, srcTexture, dstTexture, rl.Vector2{}, 0, rl.White)
+		rl.DrawText(fmt.Sprintf("player x: %f, y: %f", player.X, player.Y), 20, 20, 20, rl.White)
+		rl.DrawText(fmt.Sprintf("camera x: %f, y: %f", camera.Target.X, camera.Target.Y), 20, 40, 20, rl.White)
 
+		rl.BeginMode2D(camera)
+
+		player.Render()
+
+		rl.DrawLine(int32(camera.Target.X), int32(-screenHeight*10), int32(camera.Target.X), int32(screenHeight*10), rl.Green)
+		rl.DrawLine(int32(-screenWidth*10), int32(camera.Target.Y), int32(screenWidth*10), int32(camera.Target.Y), rl.Green)
+
+		rl.EndMode2D()
 		rl.EndDrawing()
 	}
 
