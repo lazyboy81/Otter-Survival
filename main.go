@@ -1,9 +1,10 @@
 package main
 
 import (
-	"fmt"
+	"math"
 	"otter-survival/assets"
-	"otter-survival/entity"
+	pl "otter-survival/entity/player"
+	"otter-survival/map_maker"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -11,8 +12,8 @@ import (
 var (
 	screenWidth  = 1280
 	screenHeight = 720
-	VWidth       = 640
-	VHeight      = 360
+	VWidth       = 320
+	VHeight      = 180
 )
 
 func main() {
@@ -31,7 +32,7 @@ func main() {
 	srcTexture := rl.NewRectangle(0, 0, float32(VWidth), float32(-VHeight))
 	dstTexture := rl.NewRectangle(0, 0, float32(screenWidth), float32(screenHeight))
 
-	player := entity.NewPlayer(float32(screenWidth/2-8), float32(screenHeight/2-8), entity.Otter)
+	player := pl.NewPlayer(float32(screenWidth/2-8), float32(screenHeight/2-8), pl.Otter)
 
 	camera := rl.NewCamera2D(
 		rl.NewVector2(float32(VWidth/2), float32(VHeight/2)),
@@ -40,21 +41,20 @@ func main() {
 		1.0,
 	)
 
-	//tiles := map_maker.GenerateMap(VWidth, VHeight)
+	tiles := map_maker.GenerateMap(screenWidth, screenHeight)
 
 	for !rl.WindowShouldClose() {
 
 		player.Update(rl.GetFrameTime())
-		camera.Target.X = player.X + 12
-		camera.Target.Y = player.Y + 12
+		camera.Target.X = float32(math.Round(float64(player.X + 12)))
+		camera.Target.Y = float32(math.Round(float64(player.Y + 12)))
 
 		rl.BeginTextureMode(virtualWindow)
 		rl.ClearBackground(rl.Black)
 
-		rl.DrawText(fmt.Sprintf("player x: %f, y: %f", player.X, player.Y), 20, 20, 20, rl.White)
-		rl.DrawText(fmt.Sprintf("camera x: %f, y: %f", camera.Target.X, camera.Target.Y), 20, 40, 20, rl.White)
-
 		rl.BeginMode2D(camera)
+
+		tiles.RenderBasedOnViewport(VWidth, VHeight, screenWidth, screenHeight, camera)
 
 		rl.DrawLine(int32(camera.Target.X), int32(-screenHeight*10), int32(camera.Target.X), int32(screenHeight*10), rl.Green)
 		rl.DrawLine(int32(-screenWidth*10), int32(camera.Target.Y), int32(screenWidth*10), int32(camera.Target.Y), rl.Green)
