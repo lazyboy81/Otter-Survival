@@ -1,6 +1,7 @@
 package player
 
 import (
+	"math"
 	"otter-survival/assets"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -92,5 +93,8 @@ func (p *Player) Render() {
 		p.Frames.Width = -p.Frames.Width
 	}
 
-	rl.DrawTextureRec(assets.GTextures["player"], p.Frames, rl.NewVector2(p.X, p.Y), rl.White)
+	renderX := float32(math.Round(float64(p.X)))
+	renderY := float32(math.Round(float64(p.Y)))
+
+	rl.DrawTextureRec(assets.GTextures["player"], p.Frames, rl.NewVector2(renderX, renderY), rl.White)
 }
