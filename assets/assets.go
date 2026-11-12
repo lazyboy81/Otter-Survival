@@ -12,16 +12,10 @@ var GTextures map[string]rl.Texture2D
 func Init() {
 	GTextures = make(map[string]rl.Texture2D)
 
-	GTextures["sandy"] = rl.LoadTexture("assets/pictures/Tiles/sandy_terrain.png")
-	GTextures["purple"] = rl.LoadTexture("assets/pictures/Tiles/purple_terrain.png")
-	GTextures["teal"] = rl.LoadTexture("assets/pictures/Tiles/teal_terrain.png")
-	GTextures["stone"] = rl.LoadTexture("assets/pictures/Tiles/stone_terrain.png")
-	GTextures["urban"] = rl.LoadTexture("assets/pictures/Tiles/urban_props.png")
-	GTextures["outdoor"] = rl.LoadTexture("assets/pictures/Tiles/outdoor_props.png")
-	GTextures["fences"] = rl.LoadTexture("assets/pictures/Tiles/fences.png")
-	GTextures["industrial"] = rl.LoadTexture("assets/pictures/Tiles/industrial_architecture.png")
+	GTextures["land"] = rl.LoadTexture("assets/pictures/Tiles/land_tiles.png")
 
 	GTextures["player"] = rl.LoadTexture("assets/pictures/Players/tilemap_packed.png")
+	GTextures["enemy"] = rl.LoadTexture("assets/pictures/Enemies/tilemap_packed.png")
 
 }
 

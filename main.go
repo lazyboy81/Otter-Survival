@@ -3,7 +3,7 @@ package main
 import (
 	"math"
 	"otter-survival/assets"
-	pl "otter-survival/entity/player"
+	"otter-survival/entity"
 	"otter-survival/map_maker"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -19,6 +19,8 @@ var (
 func main() {
 	rl.SetConfigFlags(rl.FlagVsyncHint)
 
+	var enemies []*entity.Enemy
+
 	rl.InitAudioDevice()
 	rl.InitWindow(int32(screenWidth), int32(screenHeight), "otter survival")
 	rl.SetTargetFPS(60)
@@ -32,22 +34,26 @@ func main() {
 	srcTexture := rl.NewRectangle(0, 0, float32(VWidth), float32(-VHeight))
 	dstTexture := rl.NewRectangle(0, 0, float32(screenWidth), float32(screenHeight))
 
-	player := pl.NewPlayer(float32(screenWidth/2-8), float32(screenHeight/2-8), pl.Otter)
+	player := entity.NewPlayer(float32(screenWidth/2-8), float32(screenHeight/2-8), entity.Otter)
 
 	camera := rl.NewCamera2D(
 		rl.NewVector2(float32(VWidth/2), float32(VHeight/2)),
-		rl.NewVector2(player.X+12, player.Y+12),
+		rl.NewVector2(player.Position.X+12, player.Position.Y+12),
 		0.0,
 		1.0,
 	)
 
+	enemies = map_maker.GenerateEnemies(VWidth, VHeight, player)
 	tiles := map_maker.GenerateMap(screenWidth, screenHeight)
 
 	for !rl.WindowShouldClose() {
 
 		player.Update(rl.GetFrameTime())
-		camera.Target.X = float32(math.Round(float64(player.X + 12)))
-		camera.Target.Y = float32(math.Round(float64(player.Y + 12)))
+		for _, e := range enemies {
+			e.Update(rl.GetFrameTime())
+		}
+
+		updateCameraCoordinates(&camera, player)
 
 		rl.BeginTextureMode(virtualWindow)
 		rl.ClearBackground(rl.Black)
@@ -56,10 +62,10 @@ func main() {
 
 		tiles.RenderBasedOnViewport(VWidth, VHeight, screenWidth, screenHeight, camera)
 
-		rl.DrawLine(int32(camera.Target.X), int32(-screenHeight*10), int32(camera.Target.X), int32(screenHeight*10), rl.Green)
-		rl.DrawLine(int32(-screenWidth*10), int32(camera.Target.Y), int32(screenWidth*10), int32(camera.Target.Y), rl.Green)
-
 		player.Render()
+		for _, e := range enemies {
+			e.Render()
+		}
 
 		rl.EndMode2D()
 
@@ -75,4 +81,9 @@ func main() {
 
 	rl.CloseWindow()
 	rl.CloseAudioDevice()
+}
+
+func updateCameraCoordinates(camera *rl.Camera2D, player *entity.Player) {
+	camera.Target.X = float32(math.Round(float64(player.Position.X + 12)))
+	camera.Target.Y = float32(math.Round(float64(player.Position.Y + 12)))
 }

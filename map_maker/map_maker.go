@@ -41,7 +41,7 @@ func (t Tiles) RenderBasedOnViewport(VWidth, VHeight, mapWidth, mapHeight int, c
 			worldX := col * rectWidth
 			worldY := row * rectWidth
 			rl.DrawTexturePro(
-				assets.GTextures["stone"],
+				assets.GTextures["land"],
 				t[index].tileSrc,
 				rl.NewRectangle(float32(worldX), float32(worldY), rectWidth, rectHeight),
 				rl.NewVector2(0, 0),
@@ -56,8 +56,8 @@ func GenerateMap(width, height int) Tiles {
 	result := make(Tiles, 0, width*height)
 
 	tileSrc := rl.NewRectangle(0, 0, rectWidth, rectHeight)
-	tileSrc.X = rectWidth * 1
-	tileSrc.Y = rectHeight * 3
+	tileSrc.X = rectWidth * 4
+	tileSrc.Y = rectHeight * 11
 	for i := 0; i < width*height; i++ {
 		result = append(result, Tile{tileSrc: tileSrc})
 	}
