@@ -12,7 +12,7 @@ var GTextures map[string]rl.Texture2D
 func Init() {
 	GTextures = make(map[string]rl.Texture2D)
 
-	GTextures["land"] = rl.LoadTexture("assets/pictures/Tiles/land_tiles.png")
+	GTextures["atlas"] = rl.LoadTexture("assets/pictures/Tiles/tilemap_packed.png")
 
 	GTextures["player"] = rl.LoadTexture("assets/pictures/Players/tilemap_packed.png")
 	GTextures["enemy"] = rl.LoadTexture("assets/pictures/Enemies/tilemap_packed.png")

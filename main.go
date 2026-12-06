@@ -44,7 +44,7 @@ func main() {
 	)
 
 	enemies = map_maker.GenerateEnemies(VWidth, VHeight, player)
-	tiles := map_maker.GenerateMap(screenWidth, screenHeight)
+	width, height, tiles := map_maker.LoadMap()
 
 	for !rl.WindowShouldClose() {
 
@@ -60,7 +60,9 @@ func main() {
 
 		rl.BeginMode2D(camera)
 
-		tiles.RenderBasedOnViewport(VWidth, VHeight, screenWidth, screenHeight, camera)
+		for _, tile := range *tiles {
+			tile.RenderBasedOnViewport(VWidth, VHeight, width, height, camera)
+		}
 
 		player.Render()
 		for _, e := range enemies {
