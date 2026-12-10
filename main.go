@@ -86,6 +86,6 @@ func main() {
 }
 
 func updateCameraCoordinates(camera *rl.Camera2D, player *entity.Player) {
-	camera.Target.X = float32(math.Round(float64(player.Position.X + 12)))
-	camera.Target.Y = float32(math.Round(float64(player.Position.Y + 12)))
+	camera.Target.X = float32(math.Round(float64(player.Position.X + float32(player.Width/2))))
+	camera.Target.Y = float32(math.Round(float64(player.Position.Y + float32(player.Height/2))))
 }

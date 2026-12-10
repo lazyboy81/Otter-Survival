@@ -45,23 +45,28 @@ func NewPlayer(x, y float32, pt PlayerType) *Player {
 func (p *Player) Update(dt float32) {
 	p.frameCounter++
 
+	dir := rl.Vector2{}
 	if rl.IsKeyDown(rl.KeyA) {
-		p.Position.X -= dt * playerSpeed
+		dir.X -= 1
 		p.direction = left
 	}
 
 	if rl.IsKeyDown(rl.KeyD) {
-		p.Position.X += dt * playerSpeed
+		dir.X += 1
 		p.direction = right
 	}
 
 	if rl.IsKeyDown(rl.KeyW) {
-		p.Position.Y -= dt * playerSpeed
+		dir.Y -= 1
 	}
 
 	if rl.IsKeyDown(rl.KeyS) {
-		p.Position.Y += dt * playerSpeed
+		dir.Y += 1
 	}
+
+	dir = dir.Normalize()
+
+	p.Position = p.Position.Add(dir.Scale(playerSpeed).Scale(dt))
 }
 
 func (p *Player) Render() {

@@ -7,7 +7,7 @@ BUILD_DIR=build
 clean:
 	rm -rf $(BUILD_DIR)
 
-run:
+run: main.go
 	go run $(CMD)/main.go
 
 build:
