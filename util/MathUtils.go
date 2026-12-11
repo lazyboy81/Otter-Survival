@@ -9,6 +9,10 @@ func Clamp(v, min, max float64) int {
 	return int(math.Max(min, math.Min(v, max)))
 }
 
+func ClampFloat32(v, min, max float64) float32 {
+	return float32(math.Max(min, math.Min(v, max)))
+}
+
 func RandRangeFloat64(min, max int) float64 {
 	return float64(rand.IntN(max-min) + min)
 }

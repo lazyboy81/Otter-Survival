@@ -28,9 +28,9 @@ type RenderTiles struct {
 	Tiles []Tile
 }
 
-func (r *RenderTiles) RenderBasedOnViewport(VWidth, VHeight, mapWidth, mapHeight int, camera rl.Camera2D) {
+func (r *RenderTiles) RenderBasedOnViewport(width, height, mapWidth, mapHeight int, camera rl.Camera2D) {
 	topLeft := rl.GetScreenToWorld2D(rl.NewVector2(0, 0), camera)
-	bottomRight := rl.GetScreenToWorld2D(rl.NewVector2(float32(VWidth), float32(VHeight)), camera)
+	bottomRight := rl.GetScreenToWorld2D(rl.NewVector2(float32(width), float32(height)), camera)
 
 	startCol := math.Floor(float64(topLeft.X / rectWidth))
 	startRow := math.Floor(float64(topLeft.Y / rectHeight))
@@ -73,6 +73,14 @@ type Map struct {
 	// some kind of polymorphic deserialization
 	Layers    []any             `json:"-"`
 	RawLayers []json.RawMessage `json:"layers"`
+}
+
+func (m *Map) MapWidth() int {
+	return m.Width * m.TileWidth
+}
+
+func (m *Map) MapHeight() int {
+	return m.Height * m.TileHeight
 }
 
 type Layer struct {
@@ -153,11 +161,11 @@ func (m *Map) MarshalJSON() ([]byte, error) {
 	return json.Marshal((*maps)(m))
 }
 
-func LoadMap() (width int, height int, renderedTiles *[]RenderTiles) {
+func LoadMap() (*Map, *[]RenderTiles) {
 	tmjFile, err := os.Open("assets/map/tideline_ruins_map.tmj")
 	if err != nil {
 		fmt.Println(err)
-		return -1, -1, nil
+		return nil, nil
 	}
 
 	defer tmjFile.Close()
@@ -165,7 +173,7 @@ func LoadMap() (width int, height int, renderedTiles *[]RenderTiles) {
 	byteValue, err := io.ReadAll(tmjFile)
 	if err != nil {
 		fmt.Println("Error reading file:", err)
-		return -1, -1, nil
+		return nil, nil
 	}
 
 	var m Map
@@ -175,7 +183,7 @@ func LoadMap() (width int, height int, renderedTiles *[]RenderTiles) {
 	err = json.Unmarshal(byteValue, &m)
 	if err != nil {
 		fmt.Println("Error unmarshalling JSON:", err)
-		return -1, -1, nil
+		return nil, nil
 	}
 
 	var result []RenderTiles
@@ -208,5 +216,5 @@ func LoadMap() (width int, height int, renderedTiles *[]RenderTiles) {
 
 	}
 
-	return m.Width, m.Height, &result
+	return &m, &result
 }

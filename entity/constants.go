@@ -1,7 +1,7 @@
 package entity
 
 const (
-	playerSpeed               = 25
+	playerSpeed               = 30
 	playerFrameCount          = 2
 	playerSize                = 24
 	playerFramesShownInSecond = 8

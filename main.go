@@ -5,21 +5,19 @@ import (
 	"otter-survival/assets"
 	"otter-survival/entity"
 	"otter-survival/map_maker"
+	"otter-survival/util"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 var (
-	screenWidth  = 1280
-	screenHeight = 720
-	VWidth       = 320
-	VHeight      = 180
+	screenWidth          = 1024
+	screenHeight         = 768
+	ratio        float32 = 4.0
 )
 
 func main() {
 	rl.SetConfigFlags(rl.FlagVsyncHint)
-
-	var enemies []*entity.Enemy
 
 	rl.InitAudioDevice()
 	rl.InitWindow(int32(screenWidth), int32(screenHeight), "otter survival")
@@ -28,56 +26,35 @@ func main() {
 	assets.Init()
 	defer assets.Deinit()
 
-	virtualWindow := rl.LoadRenderTexture(int32(VWidth), int32(VHeight))
-	defer rl.UnloadRenderTexture(virtualWindow)
+	mp, tiles := map_maker.LoadMap()
 
-	srcTexture := rl.NewRectangle(0, 0, float32(VWidth), float32(-VHeight))
-	dstTexture := rl.NewRectangle(0, 0, float32(screenWidth), float32(screenHeight))
-
-	player := entity.NewPlayer(float32(screenWidth/2-8), float32(screenHeight/2-8), entity.Otter)
+	player := entity.NewPlayer(float32(mp.MapWidth()/2-12), float32(mp.MapHeight()/2-12), entity.Otter)
 
 	camera := rl.NewCamera2D(
-		rl.NewVector2(float32(VWidth/2), float32(VHeight/2)),
-		rl.NewVector2(player.Position.X+12, player.Position.Y+12),
+		rl.NewVector2(float32(mp.MapWidth())/2, float32(mp.MapHeight())/2),
+		rl.NewVector2(player.Position.X+float32(player.Width/2), player.Position.Y+float32(player.Height/2)),
 		0.0,
-		1.0,
+		ratio,
 	)
-
-	enemies = map_maker.GenerateEnemies(VWidth, VHeight, player)
-	width, height, tiles := map_maker.LoadMap()
 
 	for !rl.WindowShouldClose() {
 
-		player.Update(rl.GetFrameTime())
-		for _, e := range enemies {
-			e.Update(rl.GetFrameTime())
-		}
+		player.Update(rl.GetFrameTime(), screenWidth, screenHeight)
 
-		updateCameraCoordinates(&camera, player)
+		updateCameraCoordinates(&camera, player, mp)
 
-		rl.BeginTextureMode(virtualWindow)
+		rl.BeginDrawing()
 		rl.ClearBackground(rl.Black)
 
 		rl.BeginMode2D(camera)
 
 		for _, tile := range *tiles {
-			tile.RenderBasedOnViewport(VWidth, VHeight, width, height, camera)
+			tile.RenderBasedOnViewport(screenWidth, screenHeight, mp.Width, mp.Height, camera)
 		}
 
 		player.Render()
-		for _, e := range enemies {
-			e.Render()
-		}
 
 		rl.EndMode2D()
-
-		rl.EndTextureMode()
-
-		rl.BeginDrawing()
-		rl.ClearBackground(rl.Black)
-
-		rl.DrawTexturePro(virtualWindow.Texture, srcTexture, dstTexture, rl.Vector2{}, 0, rl.White)
-
 		rl.EndDrawing()
 	}
 
@@ -85,7 +62,22 @@ func main() {
 	rl.CloseAudioDevice()
 }
 
-func updateCameraCoordinates(camera *rl.Camera2D, player *entity.Player) {
-	camera.Target.X = float32(math.Round(float64(player.Position.X + float32(player.Width/2))))
-	camera.Target.Y = float32(math.Round(float64(player.Position.Y + float32(player.Height/2))))
+func updateCameraCoordinates(camera *rl.Camera2D, player *entity.Player, mp *map_maker.Map) {
+	playerX := math.Round(float64(player.Position.X + float32(player.Width/2)))
+	playerY := math.Round(float64(player.Position.Y + float32(player.Height/2)))
+
+	halfWidth := float32(mp.MapWidth()) / (2 * ratio)
+	halfHeight := float32(mp.MapHeight()) / (2 * ratio)
+
+	// Calculate valid camera target boundaries
+	minX := halfWidth
+	maxX := float32(mp.MapWidth()) - halfWidth
+
+	minY := halfHeight
+	maxY := float32(mp.MapHeight()) - halfHeight
+
+	// Clamp to screen edges
+	// Restrict the camera target
+	camera.Target.X = util.ClampFloat32(playerX, float64(minX), float64(maxX))
+	camera.Target.Y = util.ClampFloat32(playerY, float64(minY), float64(maxY))
 }
