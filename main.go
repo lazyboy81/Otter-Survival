@@ -26,7 +26,7 @@ func main() {
 	assets.Init()
 	defer assets.Deinit()
 
-	mp, tiles := map_maker.LoadMap()
+	mp := map_maker.LoadMap()
 
 	player := entity.NewPlayer(float32(mp.MapWidth()/2-12), float32(mp.MapHeight()/2-12), entity.Otter)
 
@@ -43,16 +43,39 @@ func main() {
 
 		updateCameraCoordinates(&camera, player, mp)
 
+		for _, object := range *mp.Objects {
+			object.Update(rl.GetFrameTime())
+		}
+
+		for _, object := range *mp.Objects {
+			object.Collides(&player.Entity)
+		}
+
 		rl.BeginDrawing()
 		rl.ClearBackground(rl.Black)
 
 		rl.BeginMode2D(camera)
 
-		for _, tile := range *tiles {
+		for _, tile := range *mp.RenderTiles {
+			if tile.Id == 5 {
+				// tile.Id of the foreground, this for later
+				continue
+			}
 			tile.RenderBasedOnViewport(screenWidth, screenHeight, mp.Width, mp.Height, camera)
 		}
 
+		for _, object := range *mp.Objects {
+			object.Render(&camera)
+		}
+
 		player.Render()
+
+		for _, tile := range *mp.RenderTiles {
+			if tile.Id == 5 {
+				// tile.Id of the foreground, this for later
+				tile.RenderBasedOnViewport(screenWidth, screenHeight, mp.Width, mp.Height, camera)
+			}
+		}
 
 		rl.EndMode2D()
 		rl.EndDrawing()
@@ -62,7 +85,7 @@ func main() {
 	rl.CloseAudioDevice()
 }
 
-func updateCameraCoordinates(camera *rl.Camera2D, player *entity.Player, mp *map_maker.Map) {
+func updateCameraCoordinates(camera *rl.Camera2D, player *entity.Player, mp *map_maker.WorldMap) {
 	playerX := math.Round(float64(player.Position.X + float32(player.Width/2)))
 	playerY := math.Round(float64(player.Position.Y + float32(player.Height/2)))
 

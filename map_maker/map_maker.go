@@ -8,6 +8,7 @@ import (
 	"math"
 	"os"
 	"otter-survival/assets"
+	"otter-survival/entity"
 	"otter-survival/util"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -24,6 +25,7 @@ type Tile struct {
 }
 
 type RenderTiles struct {
+	Id    int
 	Name  string
 	Tiles []Tile
 }
@@ -65,7 +67,7 @@ func (r *RenderTiles) RenderBasedOnViewport(width, height, mapWidth, mapHeight i
 	}
 }
 
-type Map struct {
+type tileMap struct {
 	Width      int `json:"width"`
 	Height     int `json:"height"`
 	TileWidth  int `json:"tilewidth"`
@@ -73,14 +75,6 @@ type Map struct {
 	// some kind of polymorphic deserialization
 	Layers    []any             `json:"-"`
 	RawLayers []json.RawMessage `json:"layers"`
-}
-
-func (m *Map) MapWidth() int {
-	return m.Width * m.TileWidth
-}
-
-func (m *Map) MapHeight() int {
-	return m.Height * m.TileHeight
 }
 
 type Layer struct {
@@ -104,7 +98,6 @@ type Object struct {
 	Id       int    `json:"id"`
 	Name     string `json:"name"`
 	Type     string `json:"type"`
-	Point    bool   `json:"point"`
 	X        int    `json:"x"`
 	Y        int    `json:"y"`
 	Width    int    `json:"width"`
@@ -113,8 +106,8 @@ type Object struct {
 	Visible  bool   `json:"visible"`
 }
 
-func (m *Map) UnmarshalJSON(b []byte) error {
-	type maps Map
+func (m *tileMap) UnmarshalJSON(b []byte) error {
+	type maps tileMap
 	err := json.Unmarshal(b, (*maps)(m))
 	if err != nil {
 		return err
@@ -147,8 +140,8 @@ func (m *Map) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-func (m *Map) MarshalJSON() ([]byte, error) {
-	type maps Map
+func (m *tileMap) MarshalJSON() ([]byte, error) {
+	type maps tileMap
 	if m.Layers != nil {
 		for _, v := range m.Layers {
 			b, err := json.Marshal(v)
@@ -161,11 +154,28 @@ func (m *Map) MarshalJSON() ([]byte, error) {
 	return json.Marshal((*maps)(m))
 }
 
-func LoadMap() (*Map, *[]RenderTiles) {
+type WorldMap struct {
+	Width       int
+	Height      int
+	TileWidth   int
+	TileHeight  int
+	RenderTiles *[]RenderTiles
+	Objects     *[]entity.GameObject
+}
+
+func (m *WorldMap) MapWidth() int {
+	return m.Width * m.TileWidth
+}
+
+func (m *WorldMap) MapHeight() int {
+	return m.Height * m.TileHeight
+}
+
+func LoadMap() *WorldMap {
 	tmjFile, err := os.Open("assets/map/tideline_ruins_map.tmj")
 	if err != nil {
 		fmt.Println(err)
-		return nil, nil
+		return nil
 	}
 
 	defer tmjFile.Close()
@@ -173,20 +183,21 @@ func LoadMap() (*Map, *[]RenderTiles) {
 	byteValue, err := io.ReadAll(tmjFile)
 	if err != nil {
 		fmt.Println("Error reading file:", err)
-		return nil, nil
+		return nil
 	}
 
-	var m Map
+	var m tileMap
 
 	// we unmarshal our byteArray which contains our
 	// jsonFile's content into 'users' which we defined above
 	err = json.Unmarshal(byteValue, &m)
 	if err != nil {
 		fmt.Println("Error unmarshalling JSON:", err)
-		return nil, nil
+		return nil
 	}
 
 	var result []RenderTiles
+	var objects []entity.GameObject
 	for _, layer := range m.Layers {
 		switch layer := layer.(type) {
 		case *TileLayer:
@@ -207,14 +218,53 @@ func LoadMap() (*Map, *[]RenderTiles) {
 			}
 
 			result = append(result, RenderTiles{
+				Id:    layer.Id,
 				Name:  layer.Name,
 				Tiles: tiles,
 			})
 		case *ObjectGroup:
-			fmt.Println("object!!!")
+			objects = make([]entity.GameObject, len(layer.Objects))
+			for index, object := range layer.Objects {
+				objects[index] = entity.GameObject{
+					Entity: entity.Entity{
+						Position: rl.NewVector2(float32(object.X), float32(object.Y)),
+						Width:    object.Width,
+						Height:   object.Height,
+					},
+					IsSolid:    true,  // all our objects are solid
+					Collidable: true,  // all our objects are collidable
+					Consumable: false, // all our objects are not consumable, we will use this for chests and sorts
+					OnCollide: func(g *entity.GameObject, target *entity.Entity) {
+						objectIsToTheRightOfTarget := g.Position.X > target.Position.X+float32(target.Width)
+						objectIsToTheLeftOfTarget := g.Position.X+float32(g.Width) > target.Position.X
+						objectIsBelowTarget := g.Position.Y > target.Position.Y+float32(target.Height)
+						objectIsAboveTarget := g.Position.Y+float32(g.Height) > target.Position.Y
+
+						if !objectIsToTheRightOfTarget {
+							target.Position.X = g.Position.X - float32(target.Width) - 1
+						} else if !objectIsToTheLeftOfTarget {
+							target.Position.X = g.Position.X + float32(g.Width) + 1
+						}
+
+						if !objectIsBelowTarget {
+							target.Position.Y = g.Position.Y - float32(target.Height) - 1
+						} else if !objectIsAboveTarget {
+							target.Position.Y = g.Position.Y + float32(g.Height) + 1
+						}
+					},
+					OnConsume: nil,
+				}
+			}
 		}
 
 	}
 
-	return &m, &result
+	return &WorldMap{
+		Width:       m.Width,
+		Height:      m.Height,
+		TileWidth:   m.TileWidth,
+		TileHeight:  m.TileHeight,
+		RenderTiles: &result,
+		Objects:     &objects,
+	}
 }
