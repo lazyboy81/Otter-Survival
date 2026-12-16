@@ -20,13 +20,18 @@ func main() {
 	rl.SetConfigFlags(rl.FlagVsyncHint)
 
 	rl.InitAudioDevice()
+	defer rl.CloseAudioDevice()
 	rl.InitWindow(int32(screenWidth), int32(screenHeight), "otter survival")
+	defer rl.CloseWindow()
 	rl.SetTargetFPS(60)
 
 	assets.Init()
 	defer assets.Deinit()
 
 	mp := map_maker.LoadMap()
+	if mp == nil {
+		return
+	}
 
 	player := entity.NewPlayer(float32(mp.MapWidth()/2-12), float32(mp.MapHeight()/2-12), entity.Otter)
 
@@ -57,8 +62,7 @@ func main() {
 		rl.BeginMode2D(camera)
 
 		for _, tile := range *mp.RenderTiles {
-			if tile.Id == 5 {
-				// tile.Id of the foreground, this for later
+			if tile.Name == "Foreground" {
 				continue
 			}
 			tile.RenderBasedOnViewport(screenWidth, screenHeight, mp.Width, mp.Height, camera)
@@ -68,11 +72,21 @@ func main() {
 			object.Render(&camera)
 		}
 
-		player.Render()
+		playerBaseY := float32(math.Round(float64(player.Position.Y))) + float32(player.Height)
+		playerDrawn := false
+		for _, prop := range mp.DepthProps {
+			if !playerDrawn && playerBaseY < float32(prop.BaseY) {
+				player.Render()
+				playerDrawn = true
+			}
+			prop.Render()
+		}
+		if !playerDrawn {
+			player.Render()
+		}
 
 		for _, tile := range *mp.RenderTiles {
-			if tile.Id == 5 {
-				// tile.Id of the foreground, this for later
+			if tile.Name == "Foreground" {
 				tile.RenderBasedOnViewport(screenWidth, screenHeight, mp.Width, mp.Height, camera)
 			}
 		}
@@ -80,9 +94,6 @@ func main() {
 		rl.EndMode2D()
 		rl.EndDrawing()
 	}
-
-	rl.CloseWindow()
-	rl.CloseAudioDevice()
 }
 
 func updateCameraCoordinates(camera *rl.Camera2D, player *entity.Player, mp *map_maker.WorldMap) {

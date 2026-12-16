@@ -10,6 +10,7 @@ import (
 	"otter-survival/assets"
 	"otter-survival/entity"
 	"otter-survival/util"
+	"sort"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -50,21 +51,82 @@ func (r *RenderTiles) RenderBasedOnViewport(width, height, mapWidth, mapHeight i
 		for col := sC; col < eC; col++ {
 			index := row*mapWidth + col
 			worldX := col * rectWidth
-			worldY := row * rectWidth
+			worldY := row * rectHeight
 			if r.Tiles[index].empty {
 				continue
 			}
 
-			rl.DrawTexturePro(
-				assets.GTextures["atlas"],
-				r.Tiles[index].tileSrc,
-				rl.NewRectangle(float32(worldX), float32(worldY), rectWidth, rectHeight),
-				rl.NewVector2(0, 0),
-				0,
-				rl.White,
-			)
+			drawTile(r.Tiles[index], worldX, worldY)
 		}
 	}
+}
+
+func drawTile(tile Tile, worldX, worldY int) {
+	rl.DrawTexturePro(
+		assets.GTextures["atlas"],
+		tile.tileSrc,
+		rl.NewRectangle(float32(worldX), float32(worldY), rectWidth, rectHeight),
+		rl.Vector2{},
+		0,
+		rl.White,
+	)
+}
+
+type positionedTile struct {
+	tile Tile
+	x, y int
+}
+
+type DepthProp struct {
+	BaseY int
+	tiles []positionedTile
+}
+
+func (p DepthProp) Render() {
+	for _, tile := range p.tiles {
+		drawTile(tile.tile, tile.x, tile.y)
+	}
+}
+
+// collectDepthProps moves the tiles covered by each authored rectangle into one draw item.
+func collectDepthProps(layers []RenderTiles, markers []Object, width, height int) ([]DepthProp, error) {
+	props := make([]DepthProp, 0, len(markers))
+	for _, marker := range markers {
+		if marker.Rotation != 0 || marker.X < 0 || marker.Y < 0 ||
+			marker.Width <= 0 || marker.Height <= 0 ||
+			marker.X%rectWidth != 0 || marker.Y%rectHeight != 0 ||
+			marker.Width%rectWidth != 0 || marker.Height%rectHeight != 0 ||
+			marker.X > width*rectWidth-marker.Width ||
+			marker.Y > height*rectHeight-marker.Height {
+			return nil, fmt.Errorf("depth prop %d (%s) must be a tile-aligned rectangle inside the map", marker.Id, marker.Name)
+		}
+
+		prop := DepthProp{BaseY: marker.Y + marker.Height}
+		for _, layer := range layers {
+			if layer.Name != "Objects" && layer.Name != "Foreground" {
+				continue
+			}
+			for y := marker.Y; y < prop.BaseY; y += rectHeight {
+				for x := marker.X; x < marker.X+marker.Width; x += rectWidth {
+					index := (y/rectHeight)*width + x/rectWidth
+					tile := layer.Tiles[index]
+					if tile.empty {
+						continue
+					}
+					prop.tiles = append(prop.tiles, positionedTile{tile: tile, x: x, y: y})
+					layer.Tiles[index] = Tile{empty: true}
+				}
+			}
+		}
+		if len(prop.tiles) == 0 {
+			return nil, fmt.Errorf("depth prop %d (%s) covers no tiles", marker.Id, marker.Name)
+		}
+		props = append(props, prop)
+	}
+	sort.SliceStable(props, func(i, j int) bool {
+		return props[i].BaseY < props[j].BaseY
+	})
+	return props, nil
 }
 
 type tileMap struct {
@@ -161,6 +223,7 @@ type WorldMap struct {
 	TileHeight  int
 	RenderTiles *[]RenderTiles
 	Objects     *[]entity.GameObject
+	DepthProps  []DepthProp
 }
 
 func (m *WorldMap) MapWidth() int {
@@ -198,13 +261,18 @@ func LoadMap() *WorldMap {
 
 	var result []RenderTiles
 	var objects []entity.GameObject
+	var depthMarkers []Object
 	for _, layer := range m.Layers {
 		switch layer := layer.(type) {
 		case *TileLayer:
+			if len(layer.Data) != m.Width*m.Height {
+				fmt.Printf("Layer %q has %d tiles, expected %d\n", layer.Name, len(layer.Data), m.Width*m.Height)
+				return nil
+			}
 			tiles := make([]Tile, len(layer.Data))
 			for index, id := range layer.Data {
 				if id == 0 {
-					tiles = append(tiles, Tile{empty: true})
+					tiles[index] = Tile{empty: true}
 					continue
 				}
 
@@ -223,6 +291,13 @@ func LoadMap() *WorldMap {
 				Tiles: tiles,
 			})
 		case *ObjectGroup:
+			if layer.Name == "DepthProps" {
+				depthMarkers = append(depthMarkers, layer.Objects...)
+				continue
+			}
+			if layer.Name != "Collision" {
+				continue
+			}
 			objects = make([]entity.GameObject, len(layer.Objects))
 			for index, object := range layer.Objects {
 				objects[index] = entity.GameObject{
@@ -259,6 +334,11 @@ func LoadMap() *WorldMap {
 
 	}
 
+	depthProps, err := collectDepthProps(result, depthMarkers, m.Width, m.Height)
+	if err != nil {
+		fmt.Println("Error loading map depth props:", err)
+		return nil
+	}
 	return &WorldMap{
 		Width:       m.Width,
 		Height:      m.Height,
@@ -266,5 +346,6 @@ func LoadMap() *WorldMap {
 		TileHeight:  m.TileHeight,
 		RenderTiles: &result,
 		Objects:     &objects,
+		DepthProps:  depthProps,
 	}
 }

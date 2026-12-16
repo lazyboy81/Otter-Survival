@@ -9,8 +9,8 @@
   "height": 48,
   "tilewidth": 16,
   "tileheight": 16,
-  "nextlayerid": 7,
-  "nextobjectid": 60,
+  "nextlayerid": 8,
+  "nextobjectid": 94,
   "layers": [
     {
       "id": 1,
@@ -13001,6 +13001,358 @@
         0,
         0,
         0
+      ]
+    },
+    {
+      "id": 7,
+      "name": "DepthProps",
+      "type": "objectgroup",
+      "draworder": "topdown",
+      "opacity": 1,
+      "visible": false,
+      "x": 0,
+      "y": 0,
+      "objects": [
+        {
+          "id": 60,
+          "name": "Tree",
+          "x": 80,
+          "y": 80,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 61,
+          "name": "Tree",
+          "x": 128,
+          "y": 128,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 62,
+          "name": "Tree",
+          "x": 80,
+          "y": 128,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 63,
+          "name": "Tree",
+          "x": 304,
+          "y": 144,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 64,
+          "name": "Tree",
+          "x": 240,
+          "y": 160,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 65,
+          "name": "Tree",
+          "x": 224,
+          "y": 224,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 66,
+          "name": "Tree",
+          "x": 752,
+          "y": 112,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 67,
+          "name": "Tree",
+          "x": 800,
+          "y": 144,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 68,
+          "name": "Tree",
+          "x": 800,
+          "y": 64,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 69,
+          "name": "Tree",
+          "x": 896,
+          "y": 160,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 70,
+          "name": "Tree",
+          "x": 960,
+          "y": 176,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 71,
+          "name": "Tree",
+          "x": 928,
+          "y": 240,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 72,
+          "name": "Tree",
+          "x": 144,
+          "y": 544,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 73,
+          "name": "Tree",
+          "x": 160,
+          "y": 592,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 74,
+          "name": "Tree",
+          "x": 112,
+          "y": 592,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 75,
+          "name": "Tree",
+          "x": 240,
+          "y": 640,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 76,
+          "name": "Tree",
+          "x": 288,
+          "y": 608,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 77,
+          "name": "Tree",
+          "x": 192,
+          "y": 672,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 78,
+          "name": "Tree",
+          "x": 816,
+          "y": 624,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 79,
+          "name": "Tree",
+          "x": 768,
+          "y": 672,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 80,
+          "name": "Tree",
+          "x": 816,
+          "y": 672,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 81,
+          "name": "Tree",
+          "x": 944,
+          "y": 496,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 82,
+          "name": "Tree",
+          "x": 896,
+          "y": 464,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 83,
+          "name": "Tree",
+          "x": 960,
+          "y": 560,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 84,
+          "name": "Tree",
+          "x": 528,
+          "y": 80,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 85,
+          "name": "Tree",
+          "x": 464,
+          "y": 64,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 86,
+          "name": "Tree",
+          "x": 544,
+          "y": 16,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 87,
+          "name": "Tree",
+          "x": 496,
+          "y": 672,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 88,
+          "name": "Tree",
+          "x": 448,
+          "y": 640,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 89,
+          "name": "Tree",
+          "x": 544,
+          "y": 624,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 90,
+          "name": "Lamp",
+          "x": 400,
+          "y": 288,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 91,
+          "name": "Lamp",
+          "x": 608,
+          "y": 288,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 92,
+          "name": "Lamp",
+          "x": 400,
+          "y": 432,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 93,
+          "name": "Lamp",
+          "x": 608,
+          "y": 432,
+          "width": 16,
+          "height": 32,
+          "rotation": 0,
+          "visible": true
+        }
       ]
     }
   ],
