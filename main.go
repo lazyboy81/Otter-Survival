@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"otter-survival/assets"
 	"otter-survival/map_maker"
 
@@ -14,6 +15,14 @@ const (
 )
 
 func main() {
+	// Commands exit before any window, audio device or GPU texture is created.
+	if len(os.Args) > 1 {
+		os.Exit(runCLI(os.Args[1:], os.Stdout, os.Stderr))
+	}
+	runGame()
+}
+
+func runGame() {
 	rl.SetConfigFlags(rl.FlagVsyncHint)
 	rl.InitWindow(screenWidth, screenHeight, "Otter Survival")
 	defer rl.CloseWindow()

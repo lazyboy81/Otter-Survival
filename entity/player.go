@@ -1,7 +1,6 @@
 package entity
 
 import (
-	"math"
 	"otter-survival/assets"
 	"otter-survival/collision"
 
@@ -16,18 +15,17 @@ func (pt PlayerType) toFloat32() float32 {
 
 const (
 	Coyote PlayerType = 0
-	Otter  PlayerType = 25
-	Mouse  PlayerType = 50
-	Rabbit PlayerType = 75
+	Otter  PlayerType = 24
+	Mouse  PlayerType = 48
+	Rabbit PlayerType = 72
 )
 
 type Player struct {
 	Entity
-	frameCounter int
-	currentFrame int
-	direction    direction
-	isMoving     bool
-	Frames       rl.Rectangle
+	animation animation
+	direction direction
+	isMoving  bool
+	Frames    rl.Rectangle
 }
 
 func NewPlayer(x, y float32, pt PlayerType) *Player {
@@ -38,66 +36,32 @@ func NewPlayer(x, y float32, pt PlayerType) *Player {
 			Height:   playerSize,
 			Collider: footCollider(),
 		},
-		frameCounter: 0,
-		currentFrame: 0,
-		direction:    right,
-		isMoving:     false,
-		Frames:       rl.NewRectangle(0, pt.toFloat32(), playerSize, playerSize),
+		direction: right,
+		isMoving:  false,
+		Frames:    rl.NewRectangle(0, pt.toFloat32(), playerSize, playerSize),
 	}
 }
 
-func (p *Player) Update(dt float32, world collision.World) {
-	p.frameCounter++
-
-	dir := rl.Vector2{}
-	p.isMoving = false
-	if rl.IsKeyDown(rl.KeyA) {
-		dir.X -= 1
+// Update consumes movement intent, not keyboard state, so the game and CLI share it.
+func (p *Player) Update(dt float32, dir rl.Vector2, world collision.World) {
+	p.isMoving = dir.X != 0 || dir.Y != 0
+	if dir.X < 0 {
 		p.direction = left
-		p.isMoving = true
-	}
-
-	if rl.IsKeyDown(rl.KeyD) {
-		dir.X += 1
+	} else if dir.X > 0 {
 		p.direction = right
-		p.isMoving = true
-	}
-
-	if rl.IsKeyDown(rl.KeyW) {
-		dir.Y -= 1
-		p.isMoving = true
-	}
-
-	if rl.IsKeyDown(rl.KeyS) {
-		dir.Y += 1
-		p.isMoving = true
 	}
 
 	dir = dir.Normalize()
 
 	delta := dir.Scale(playerSpeed * dt)
 	p.Move(delta.X, delta.Y, world)
+	p.Frames.X = p.animation.update(dt, p.isMoving)
+}
+
+func (p *Player) SourceFrame() rl.Rectangle {
+	return facingFrame(p.Frames, p.direction)
 }
 
 func (p *Player) Render() {
-	if p.frameCounter > (60 / playerFramesShownInSecond) {
-		p.frameCounter = 0
-		p.currentFrame++
-		if p.currentFrame > playerFrameCount || !p.isMoving {
-			p.currentFrame = 0
-		}
-
-		p.Frames.X = float32(p.currentFrame * playerSize)
-	}
-
-	if p.direction == left && p.Frames.Width >= 0 {
-		p.Frames.Width = -p.Frames.Width
-	} else if p.direction == right && p.Frames.Width < 0 {
-		p.Frames.Width = -p.Frames.Width
-	}
-
-	renderX := float32(math.Round(float64(p.Position.X)))
-	renderY := float32(math.Round(float64(p.Position.Y)))
-
-	rl.DrawTextureRec(assets.GTextures["player"], p.Frames, rl.NewVector2(renderX, renderY), rl.White)
+	rl.DrawTextureRec(assets.GTextures["player"], p.SourceFrame(), p.PixelPosition(), rl.White)
 }

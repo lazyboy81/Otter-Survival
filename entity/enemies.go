@@ -1,7 +1,6 @@
 package entity
 
 import (
-	"math"
 	"otter-survival/assets"
 	"otter-survival/collision"
 
@@ -15,7 +14,7 @@ func (et EnemyType) toFloat32() float32 {
 }
 
 const (
-	Larvae EnemyType = iota * 25
+	Larvae EnemyType = iota * 24
 	Fly
 	Thingy
 	Wolf
@@ -23,11 +22,10 @@ const (
 
 type Enemy struct {
 	Entity
-	frameCounter int
-	currentFrame int
-	direction    direction
-	Frames       rl.Rectangle
-	player       *Player
+	animation animation
+	direction direction
+	Frames    rl.Rectangle
+	player    *Player
 }
 
 func NewEnemy(x, y float32, et EnemyType, player *Player) *Enemy {
@@ -38,18 +36,15 @@ func NewEnemy(x, y float32, et EnemyType, player *Player) *Enemy {
 			Height:   playerSize,
 			Collider: footCollider(),
 		},
-		frameCounter: 0,
-		currentFrame: 0,
-		direction:    right,
-		Frames:       rl.NewRectangle(0, et.toFloat32(), playerSize, playerSize),
-		player:       player,
+		direction: right,
+		Frames:    rl.NewRectangle(0, et.toFloat32(), playerSize, playerSize),
+		player:    player,
 	}
 }
 
 func (e *Enemy) Update(dt float32, world collision.World) {
-	e.frameCounter++
-
-	if e.player.Position.Distance(e.Position) > playerSize {
+	moving := e.player.Position.Distance(e.Position) > playerSize
+	if moving {
 		dir := rl.Vector2Subtract(e.player.Position, e.Position)
 		accelerate := rl.Vector2Scale(rl.Vector2Normalize(dir), playerSpeed*dt)
 
@@ -61,27 +56,13 @@ func (e *Enemy) Update(dt float32, world collision.World) {
 
 		e.Move(accelerate.X, accelerate.Y, world)
 	}
+	e.Frames.X = e.animation.update(dt, moving)
+}
+
+func (e *Enemy) SourceFrame() rl.Rectangle {
+	return facingFrame(e.Frames, e.direction)
 }
 
 func (e *Enemy) Render() {
-	if e.frameCounter > (60 / playerFramesShownInSecond) {
-		e.frameCounter = 0
-		e.currentFrame++
-		if e.currentFrame > playerFrameCount {
-			e.currentFrame = 0
-		}
-
-		e.Frames.X = float32(e.currentFrame * playerSize)
-	}
-
-	if e.direction == left && e.Frames.Width >= 0 {
-		e.Frames.Width = -e.Frames.Width
-	} else if e.direction == right && e.Frames.Width < 0 {
-		e.Frames.Width = -e.Frames.Width
-	}
-
-	renderX := float32(math.Round(float64(e.Position.X)))
-	renderY := float32(math.Round(float64(e.Position.Y)))
-
-	rl.DrawTextureRec(assets.GTextures["enemy"], e.Frames, rl.NewVector2(renderX, renderY), rl.White)
+	rl.DrawTextureRec(assets.GTextures["enemy"], e.SourceFrame(), e.PixelPosition(), rl.White)
 }

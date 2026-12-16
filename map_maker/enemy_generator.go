@@ -13,7 +13,7 @@ func GenerateEnemies(world *WorldMap, player *entity.Player) []*entity.Enemy {
 	result := make([]*entity.Enemy, 0, limit)
 
 	for attempts := 0; attempts < limit*10 && len(result) < limit; attempts++ {
-		enemy := entity.NewEnemy(0, 0, entity.EnemyType(rand.Intn(4)*25), player)
+		enemy := entity.NewEnemy(0, 0, entity.EnemyType(rand.Intn(4)*24), player)
 		maxX := world.Collision.Bounds.Right() - float32(enemy.Width)
 		maxY := world.Collision.Bounds.Bottom() - float32(enemy.Height)
 		if maxX < world.Collision.Bounds.X || maxY < world.Collision.Bounds.Y {

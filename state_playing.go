@@ -56,9 +56,31 @@ func (g *Game) updatePlaying(dt float32) {
 	if rl.IsKeyPressed(rl.KeyF3) {
 		run.debugCollision = !run.debugCollision
 	}
-	run.elapsed += dt
-	run.player.Update(dt, g.world.Collision)
-	updateCameraCoordinates(&run.camera, run.player, g.world)
+	run.Step(dt, movementInput(), g.world)
+}
+
+// Step is shared by the live game and headless simulation; it never polls input.
+func (r *Run) Step(dt float32, direction rl.Vector2, world *map_maker.WorldMap) {
+	r.elapsed += dt
+	r.player.Update(dt, direction, world.Collision)
+	updateCameraCoordinates(&r.camera, r.player, world)
+}
+
+func movementInput() rl.Vector2 {
+	direction := rl.Vector2{}
+	if rl.IsKeyDown(rl.KeyA) {
+		direction.X--
+	}
+	if rl.IsKeyDown(rl.KeyD) {
+		direction.X++
+	}
+	if rl.IsKeyDown(rl.KeyW) {
+		direction.Y--
+	}
+	if rl.IsKeyDown(rl.KeyS) {
+		direction.Y++
+	}
+	return direction
 }
 
 func (g *Game) drawPlaying() {

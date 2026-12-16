@@ -1,6 +1,7 @@
 package entity
 
 import (
+	"math"
 	"otter-survival/collision"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -28,4 +29,8 @@ func (e Entity) CollisionBounds() collision.Rect {
 func (e *Entity) Move(dx, dy float32, world collision.World) {
 	resolved := world.Move(e.SpriteBounds(), e.Collider, dx, dy)
 	e.Position.X, e.Position.Y = resolved.X, resolved.Y
+}
+
+func (e Entity) PixelPosition() rl.Vector2 {
+	return rl.NewVector2(float32(math.Round(float64(e.Position.X))), float32(math.Round(float64(e.Position.Y))))
 }

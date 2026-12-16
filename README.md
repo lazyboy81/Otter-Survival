@@ -10,6 +10,17 @@ go run .
 
 Run the whole package, rather than `go run main.go`: the application is split across several Go files.
 
+For verification without opening a window or audio device:
+
+```powershell
+go run . verify-world
+go run . verify-world --seed 166 --steps 1000 --json
+go run . simulate --actor player --move-x 1 --move-y 1 --steps 120 --json
+go run . simulate --actor enemy --x 0 --y 0 --steps 600 --json
+```
+
+These commands use the same map loader, movement, animation and camera/tile calculations as the game. See [the CLI and world-verification guide](docs/world-verification.md) for flags, exit codes, architecture and the remaining rendered checks.
+
 ## Controls
 
 | Screen | Controls |

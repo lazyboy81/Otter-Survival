@@ -4,20 +4,19 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"math"
 	"os"
 	"otter-survival/assets"
 	"otter-survival/collision"
-	"otter-survival/util"
 	"sort"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 const (
-	rectWidth  = 16
-	rectHeight = 16
+	rectWidth      = 16
+	rectHeight     = 16
+	DefaultMapPath = "assets/map/tideline_ruins_map.tmj"
 )
 
 type Tile struct {
@@ -32,23 +31,9 @@ type RenderTiles struct {
 }
 
 func (r *RenderTiles) RenderBasedOnViewport(width, height, mapWidth, mapHeight int, camera rl.Camera2D) {
-	topLeft := rl.GetScreenToWorld2D(rl.NewVector2(0, 0), camera)
-	bottomRight := rl.GetScreenToWorld2D(rl.NewVector2(float32(width), float32(height)), camera)
-
-	startCol := math.Floor(float64(topLeft.X / rectWidth))
-	startRow := math.Floor(float64(topLeft.Y / rectHeight))
-
-	endCol := math.Ceil(float64(bottomRight.X / rectWidth))
-	endRow := math.Ceil(float64(bottomRight.Y / rectHeight))
-
-	sC := util.Clamp(startCol, 0, float64(mapWidth))
-	sR := util.Clamp(startRow, 0, float64(mapHeight))
-
-	eC := util.Clamp(endCol, 0, float64(mapWidth))
-	eR := util.Clamp(endRow, 0, float64(mapHeight))
-
-	for row := sR; row < eR; row++ {
-		for col := sC; col < eC; col++ {
+	view := VisibleTiles(width, height, mapWidth, mapHeight, camera)
+	for row := view.StartRow; row < view.EndRow; row++ {
+		for col := view.StartCol; col < view.EndCol; col++ {
 			index := row*mapWidth + col
 			worldX := col * rectWidth
 			worldY := row * rectHeight
@@ -128,10 +113,12 @@ func collectDepthProps(layers []RenderTiles, markers []Object, width, height int
 }
 
 type tileMap struct {
-	Width      int `json:"width"`
-	Height     int `json:"height"`
-	TileWidth  int `json:"tilewidth"`
-	TileHeight int `json:"tileheight"`
+	Width       int    `json:"width"`
+	Height      int    `json:"height"`
+	TileWidth   int    `json:"tilewidth"`
+	TileHeight  int    `json:"tileheight"`
+	Infinite    bool   `json:"infinite"`
+	Orientation string `json:"orientation"`
 	// some kind of polymorphic deserialization
 	Layers    []any             `json:"-"`
 	RawLayers []json.RawMessage `json:"layers"`
@@ -256,18 +243,18 @@ func (m *WorldMap) MapHeight() int {
 }
 
 func LoadMap() *WorldMap {
-	tmjFile, err := os.Open("assets/map/tideline_ruins_map.tmj")
+	world, err := ReadMap(DefaultMapPath)
 	if err != nil {
 		fmt.Println(err)
-		return nil
 	}
+	return world
+}
 
-	defer tmjFile.Close()
-
-	byteValue, err := io.ReadAll(tmjFile)
+// ReadMap performs CPU-only loading and returns errors to both the game and CLI.
+func ReadMap(path string) (*WorldMap, error) {
+	byteValue, err := os.ReadFile(path)
 	if err != nil {
-		fmt.Println("Error reading file:", err)
-		return nil
+		return nil, fmt.Errorf("read map: %w", err)
 	}
 
 	var m tileMap
@@ -276,8 +263,12 @@ func LoadMap() *WorldMap {
 	// jsonFile's content into 'users' which we defined above
 	err = json.Unmarshal(byteValue, &m)
 	if err != nil {
-		fmt.Println("Error unmarshalling JSON:", err)
-		return nil
+		return nil, fmt.Errorf("decode map: %w", err)
+	}
+	if m.Width <= 0 || m.Height <= 0 || m.Width > 4096 || m.Height > 4096 ||
+		m.Width*m.Height > 1_000_000 || m.Infinite || m.Orientation != "orthogonal" ||
+		m.TileWidth != rectWidth || m.TileHeight != rectHeight {
+		return nil, errors.New("map must be finite and orthogonal, with positive dimensions, at most 1,000,000 tiles, and 16x16 tiles")
 	}
 
 	var result []RenderTiles
@@ -288,11 +279,13 @@ func LoadMap() *WorldMap {
 		switch layer := layer.(type) {
 		case *TileLayer:
 			if len(layer.Data) != m.Width*m.Height {
-				fmt.Printf("Layer %q has %d tiles, expected %d\n", layer.Name, len(layer.Data), m.Width*m.Height)
-				return nil
+				return nil, fmt.Errorf("layer %q has %d tiles, expected %d", layer.Name, len(layer.Data), m.Width*m.Height)
 			}
 			tiles := make([]Tile, len(layer.Data))
 			for index, id := range layer.Data {
+				if id < 0 || uint64(id) > 0x0FFFFFFF {
+					return nil, fmt.Errorf("layer %q tile %d: flipped or invalid GIDs are not supported", layer.Name, index)
+				}
 				if id == 0 {
 					tiles[index] = Tile{empty: true}
 					continue
@@ -323,8 +316,7 @@ func LoadMap() *WorldMap {
 			for _, object := range layer.Objects {
 				solid, err := solidFromObject(object, bounds)
 				if err != nil {
-					fmt.Println("Error loading map collision:", err)
-					return nil
+					return nil, err
 				}
 				solids = append(solids, solid)
 			}
@@ -334,8 +326,10 @@ func LoadMap() *WorldMap {
 
 	depthProps, err := collectDepthProps(result, depthMarkers, m.Width, m.Height)
 	if err != nil {
-		fmt.Println("Error loading map depth props:", err)
-		return nil
+		return nil, err
+	}
+	if len(result) == 0 {
+		return nil, errors.New("map has no tile layers")
 	}
 	return &WorldMap{
 		Width:       m.Width,
@@ -345,5 +339,5 @@ func LoadMap() *WorldMap {
 		RenderTiles: &result,
 		Collision:   collision.World{Bounds: bounds, Solids: solids},
 		DepthProps:  depthProps,
-	}
+	}, nil
 }
