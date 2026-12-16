@@ -12,12 +12,13 @@ const (
 
 // Game owns application state. Assets and the static map live across runs.
 type Game struct {
-	state  GameState
-	world  *map_maker.WorldMap
-	run    *Run
-	menu   menuScreen
-	finish finishScreen
-	quit   bool
+	state    GameState
+	world    *map_maker.WorldMap
+	run      *Run
+	menu     menuScreen
+	finish   finishScreen
+	quit     bool
+	runError string
 }
 
 func newGame(world *map_maker.WorldMap) *Game {
@@ -35,7 +36,12 @@ func (g *Game) transition(next GameState) bool {
 	}
 	switch next {
 	case StatePlaying:
-		g.run = newRun(g.world)
+		run := newRun(g.world)
+		if run == nil {
+			g.runError = "No clear player spawn found in this map."
+			return false
+		}
+		g.run = run
 	case StateFinish:
 		g.finish = finishScreen{duration: g.run.elapsed}
 		g.run = nil
@@ -43,6 +49,7 @@ func (g *Game) transition(next GameState) bool {
 		g.menu = menuScreen{}
 	}
 	g.state = next
+	g.runError = ""
 	return true
 }
 
@@ -65,5 +72,8 @@ func (g *Game) Draw() {
 		g.drawPlaying()
 	case StateFinish:
 		g.finish.Draw()
+	}
+	if g.runError != "" {
+		drawCenteredText(g.runError, 556, 20, uiAccent)
 	}
 }

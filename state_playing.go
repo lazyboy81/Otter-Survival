@@ -2,6 +2,7 @@ package main
 
 import (
 	"math"
+	"otter-survival/collision"
 	"otter-survival/entity"
 	"otter-survival/map_maker"
 
@@ -10,9 +11,10 @@ import (
 
 // Run holds only data that is reset when Play or Restart is selected.
 type Run struct {
-	player  *entity.Player
-	camera  rl.Camera2D
-	elapsed float32
+	player         *entity.Player
+	camera         rl.Camera2D
+	elapsed        float32
+	debugCollision bool
 }
 
 func newRun(world *map_maker.WorldMap) *Run {
@@ -21,6 +23,11 @@ func newRun(world *map_maker.WorldMap) *Run {
 		float32(world.MapWidth()-player.Width)/2,
 		float32(world.MapHeight()-player.Height)/2,
 	)
+	spawn, ok := world.FindSpawn(player.SpriteBounds(), player.Collider)
+	if !ok {
+		return nil
+	}
+	player.Position.X, player.Position.Y = spawn.X, spawn.Y
 	run := &Run{
 		player: player,
 		camera: rl.NewCamera2D(
@@ -46,13 +53,11 @@ func (g *Game) updatePlaying(dt float32) {
 		return
 	}
 	run := g.run
-	run.elapsed += dt
-	run.player.Update(dt, g.world.MapWidth(), g.world.MapHeight())
-	for i := range *g.world.Objects {
-		object := &(*g.world.Objects)[i]
-		object.Update(dt)
-		object.Collides(&run.player.Entity)
+	if rl.IsKeyPressed(rl.KeyF3) {
+		run.debugCollision = !run.debugCollision
 	}
+	run.elapsed += dt
+	run.player.Update(dt, g.world.Collision)
 	updateCameraCoordinates(&run.camera, run.player, g.world)
 }
 
@@ -64,9 +69,6 @@ func (g *Game) drawPlaying() {
 		if tile.Name != "Foreground" {
 			tile.RenderBasedOnViewport(screenWidth, screenHeight, world.Width, world.Height, run.camera)
 		}
-	}
-	for _, object := range *world.Objects {
-		object.Render(&run.camera)
 	}
 	playerBaseY := float32(math.Round(float64(run.player.Position.Y))) + float32(run.player.Height)
 	playerDrawn := false
@@ -85,6 +87,14 @@ func (g *Game) drawPlaying() {
 			tile.RenderBasedOnViewport(screenWidth, screenHeight, world.Width, world.Height, run.camera)
 		}
 	}
+	if run.debugCollision {
+		drawCollisionRect(world.Collision.Bounds, rl.Gold, run.camera.Zoom)
+		for _, solid := range world.Collision.Solids {
+			drawCollisionRect(solid, rl.Red, run.camera.Zoom)
+		}
+		drawCollisionRect(run.player.SpriteBounds(), rl.SkyBlue, run.camera.Zoom)
+		drawCollisionRect(run.player.CollisionBounds(), rl.Lime, run.camera.Zoom)
+	}
 	rl.EndMode2D()
 
 	// UI stays in screen coordinates, outside the world camera.
@@ -93,8 +103,16 @@ func (g *Game) drawPlaying() {
 	rl.DrawText(formatDuration(run.elapsed), 36, 56, 24, uiText)
 	button := endRunButton()
 	drawButton(button, rl.CheckCollisionPointRec(rl.GetMousePosition(), button.bounds))
-	rl.DrawRectangle(20, screenHeight-52, 420, 32, uiPanel)
-	rl.DrawText("WASD: move    Escape: end run", 32, screenHeight-46, 20, uiText)
+	rl.DrawRectangle(20, screenHeight-52, 550, 32, uiPanel)
+	rl.DrawText("WASD: move  Esc: end run  F3: collision", 32, screenHeight-46, 20, uiText)
+	if run.debugCollision {
+		rl.DrawRectangle(290, 20, 520, 32, uiPanel)
+		rl.DrawText("Red: solids  Green: feet  Blue: sprite", 302, 26, 20, uiText)
+	}
+}
+
+func drawCollisionRect(rect collision.Rect, color rl.Color, zoom float32) {
+	rl.DrawRectangleLinesEx(rl.NewRectangle(rect.X, rect.Y, rect.Width, rect.Height), 1/zoom, color)
 }
 
 func updateCameraCoordinates(camera *rl.Camera2D, player *entity.Player, world *map_maker.WorldMap) {

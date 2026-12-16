@@ -16,7 +16,7 @@ Run the whole package, rather than `go run main.go`: the application is split ac
 | --- | --- |
 | Start / Finish | Arrow keys, W/S or Tab to select; Enter or Space to confirm; mouse hover and click also work |
 | Start | Play starts a fresh run; Quit or Escape exits |
-| Playing | WASD moves; Escape or End run opens Finish |
+| Playing | WASD moves; Escape or End run opens Finish; F3 toggles collision bounds |
 | Finish | Restart creates a fresh run; Main Menu or Escape returns to Start |
 
 Closing the window exits from any screen. Ending a run is currently manual; death and boss victory will supply outcomes when combat is implemented.
@@ -36,6 +36,20 @@ This is the first part of ONE-182. Pause, level-up choices and distinct victory/
 
 To learn or extend this code, look up finite state machines and guarded transitions, application versus run lifetimes, raylib's `SetExitKey`, `IsKeyPressed` versus `IsKeyDown`, and world versus screen coordinates.
 
+## World collision (ONE-164)
+
+The Tiled `Collision` object layer defines static, axis-aligned solid rectangles. Unsupported shapes, rotations and out-of-map rectangles are rejected during loading. Decimal object coordinates are preserved. Tile artwork and the separate `DepthProps` layer control appearance and draw order; they do not automatically become solid.
+
+`collision/world.go` contains the geometry without raylib input or drawing. `World.CanPlace(sprite, hitbox)` checks whether an actor fits at a proposed position. `World.Move` resolves X and then Y, stopping at crossed solid faces and allowing sliding on the other axis. Edge contact is allowed, and large steps cannot skip through thin walls along either resolved axis.
+
+Player and enemy constructors each assign a local 12x8 foot box at offset (6, 16) inside their 24x24 sprite. You can tune an actor's `Entity.Collider` independently of its artwork. `Entity.Move` uses that foot box against obstacles and the full sprite against map boundaries. Existing enemy pursuit uses the same movement path, but enemy spawning and gameplay integration are still separate tasks.
+
+`WorldMap.FindSpawn` first checks the requested position, then searches for the nearest valid tile origin. If none fits, starting a run reports an error instead of spawning inside a wall. Invalid starting placements are not repaired by movement; callers must use the placement query when spawning. The old enemy-generation helper also filters its bounded candidate attempts through this query.
+
+Press F3 while playing to show red solid bounds, the green foot box, the blue sprite bounds and the gold map boundary. These outlines are drawn in world coordinates inside `BeginMode2D`.
+
+To understand or extend this code, look up AABB intersection, local versus world coordinates, axis-separated movement, swept collision checks and spawn validation. Start with the independent tests in `collision/world_test.go`, then follow `Entity.Move` into `state_playing.go`.
+
 ## Checks
 
 ```powershell
@@ -44,4 +58,4 @@ go vet ./...
 go build -o build/otter-survival.exe .
 ```
 
-For a manual check: start with keyboard and mouse, move around the map, end a run, verify the duration stays fixed on Finish, restart and verify the timer and player reset, return to Main Menu, then quit. Map collisions are still the existing prototype and are handled by a separate task.
+For a manual check: start a run, toggle F3, walk into each side of a solid, hold diagonal movement against it, and verify that the foot box stops while movement along the wall continues. Try map edges and corners; the whole sprite should stay inside. End the run, verify its duration stays fixed on Finish, then restart and verify that position, timer and the debug overlay reset.

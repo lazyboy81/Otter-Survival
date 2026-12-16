@@ -3,6 +3,7 @@ package entity
 import (
 	"math"
 	"otter-survival/assets"
+	"otter-survival/collision"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -35,6 +36,7 @@ func NewEnemy(x, y float32, et EnemyType, player *Player) *Enemy {
 			Position: rl.NewVector2(x, y),
 			Width:    playerSize,
 			Height:   playerSize,
+			Collider: footCollider(),
 		},
 		frameCounter: 0,
 		currentFrame: 0,
@@ -44,7 +46,7 @@ func NewEnemy(x, y float32, et EnemyType, player *Player) *Enemy {
 	}
 }
 
-func (e *Enemy) Update(dt float32) {
+func (e *Enemy) Update(dt float32, world collision.World) {
 	e.frameCounter++
 
 	if e.player.Position.Distance(e.Position) > playerSize {
@@ -57,8 +59,7 @@ func (e *Enemy) Update(dt float32) {
 			e.direction = right
 		}
 
-		e.Position.X += accelerate.X
-		e.Position.Y += accelerate.Y
+		e.Move(accelerate.X, accelerate.Y, world)
 	}
 }
 

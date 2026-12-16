@@ -8,7 +8,7 @@ import (
 	"math"
 	"os"
 	"otter-survival/assets"
-	"otter-survival/entity"
+	"otter-survival/collision"
 	"otter-survival/util"
 	"sort"
 
@@ -92,22 +92,20 @@ func (p DepthProp) Render() {
 func collectDepthProps(layers []RenderTiles, markers []Object, width, height int) ([]DepthProp, error) {
 	props := make([]DepthProp, 0, len(markers))
 	for _, marker := range markers {
-		if marker.Rotation != 0 || marker.X < 0 || marker.Y < 0 ||
-			marker.Width <= 0 || marker.Height <= 0 ||
-			marker.X%rectWidth != 0 || marker.Y%rectHeight != 0 ||
-			marker.Width%rectWidth != 0 || marker.Height%rectHeight != 0 ||
-			marker.X > width*rectWidth-marker.Width ||
-			marker.Y > height*rectHeight-marker.Height {
+		bounds := collision.Rect{Width: float32(width * rectWidth), Height: float32(height * rectHeight)}
+		if !marker.axisAlignedRectangle() || !bounds.Contains(marker.rect()) ||
+			math.Mod(float64(marker.X), rectWidth) != 0 || math.Mod(float64(marker.Y), rectHeight) != 0 ||
+			math.Mod(float64(marker.Width), rectWidth) != 0 || math.Mod(float64(marker.Height), rectHeight) != 0 {
 			return nil, fmt.Errorf("depth prop %d (%s) must be a tile-aligned rectangle inside the map", marker.Id, marker.Name)
 		}
 
-		prop := DepthProp{BaseY: marker.Y + marker.Height}
+		prop := DepthProp{BaseY: int(marker.Y + marker.Height)}
 		for _, layer := range layers {
 			if layer.Name != "Objects" && layer.Name != "Foreground" {
 				continue
 			}
-			for y := marker.Y; y < prop.BaseY; y += rectHeight {
-				for x := marker.X; x < marker.X+marker.Width; x += rectWidth {
+			for y := int(marker.Y); y < prop.BaseY; y += rectHeight {
+				for x := int(marker.X); x < int(marker.X+marker.Width); x += rectWidth {
 					index := (y/rectHeight)*width + x/rectWidth
 					tile := layer.Tiles[index]
 					if tile.empty {
@@ -157,15 +155,38 @@ type ObjectGroup struct {
 }
 
 type Object struct {
-	Id       int    `json:"id"`
-	Name     string `json:"name"`
-	Type     string `json:"type"`
-	X        int    `json:"x"`
-	Y        int    `json:"y"`
-	Width    int    `json:"width"`
-	Height   int    `json:"height"`
-	Rotation int    `json:"rotation"`
-	Visible  bool   `json:"visible"`
+	Id       int             `json:"id"`
+	Name     string          `json:"name"`
+	Type     string          `json:"type"`
+	X        float32         `json:"x"`
+	Y        float32         `json:"y"`
+	Width    float32         `json:"width"`
+	Height   float32         `json:"height"`
+	Rotation float32         `json:"rotation"`
+	Visible  bool            `json:"visible"`
+	Ellipse  bool            `json:"ellipse"`
+	Point    bool            `json:"point"`
+	Polygon  json.RawMessage `json:"polygon"`
+	Polyline json.RawMessage `json:"polyline"`
+	Text     json.RawMessage `json:"text"`
+	GID      uint32          `json:"gid"`
+	Template string          `json:"template"`
+}
+
+func (o Object) rect() collision.Rect {
+	return collision.Rect{X: o.X, Y: o.Y, Width: o.Width, Height: o.Height}
+}
+
+func (o Object) axisAlignedRectangle() bool {
+	return o.Rotation == 0 && !o.Ellipse && !o.Point && o.GID == 0 && o.Template == "" &&
+		len(o.Polygon) == 0 && len(o.Polyline) == 0 && len(o.Text) == 0
+}
+
+func solidFromObject(o Object, bounds collision.Rect) (collision.Rect, error) {
+	if !o.axisAlignedRectangle() || !bounds.Contains(o.rect()) {
+		return collision.Rect{}, fmt.Errorf("solid %d (%s) must be an unrotated rectangle inside the map", o.Id, o.Name)
+	}
+	return o.rect(), nil
 }
 
 func (m *tileMap) UnmarshalJSON(b []byte) error {
@@ -222,7 +243,7 @@ type WorldMap struct {
 	TileWidth   int
 	TileHeight  int
 	RenderTiles *[]RenderTiles
-	Objects     *[]entity.GameObject
+	Collision   collision.World
 	DepthProps  []DepthProp
 }
 
@@ -260,7 +281,8 @@ func LoadMap() *WorldMap {
 	}
 
 	var result []RenderTiles
-	var objects []entity.GameObject
+	bounds := collision.Rect{Width: float32(m.Width * m.TileWidth), Height: float32(m.Height * m.TileHeight)}
+	var solids []collision.Rect
 	var depthMarkers []Object
 	for _, layer := range m.Layers {
 		switch layer := layer.(type) {
@@ -298,37 +320,13 @@ func LoadMap() *WorldMap {
 			if layer.Name != "Collision" {
 				continue
 			}
-			objects = make([]entity.GameObject, len(layer.Objects))
-			for index, object := range layer.Objects {
-				objects[index] = entity.GameObject{
-					Entity: entity.Entity{
-						Position: rl.NewVector2(float32(object.X), float32(object.Y)),
-						Width:    object.Width,
-						Height:   object.Height,
-					},
-					IsSolid:    true,  // all our objects are solid
-					Collidable: true,  // all our objects are collidable
-					Consumable: false, // all our objects are not consumable, we will use this for chests and sorts
-					OnCollide: func(g *entity.GameObject, target *entity.Entity) {
-						objectIsToTheRightOfTarget := g.Position.X > target.Position.X+float32(target.Width)
-						objectIsToTheLeftOfTarget := g.Position.X+float32(g.Width) > target.Position.X
-						objectIsBelowTarget := g.Position.Y > target.Position.Y+float32(target.Height)
-						objectIsAboveTarget := g.Position.Y+float32(g.Height) > target.Position.Y
-
-						if !objectIsToTheRightOfTarget {
-							target.Position.X = g.Position.X - float32(target.Width) - 1
-						} else if !objectIsToTheLeftOfTarget {
-							target.Position.X = g.Position.X + float32(g.Width) + 1
-						}
-
-						if !objectIsBelowTarget {
-							target.Position.Y = g.Position.Y - float32(target.Height) - 1
-						} else if !objectIsAboveTarget {
-							target.Position.Y = g.Position.Y + float32(g.Height) + 1
-						}
-					},
-					OnConsume: nil,
+			for _, object := range layer.Objects {
+				solid, err := solidFromObject(object, bounds)
+				if err != nil {
+					fmt.Println("Error loading map collision:", err)
+					return nil
 				}
+				solids = append(solids, solid)
 			}
 		}
 
@@ -345,7 +343,7 @@ func LoadMap() *WorldMap {
 		TileWidth:   m.TileWidth,
 		TileHeight:  m.TileHeight,
 		RenderTiles: &result,
-		Objects:     &objects,
+		Collision:   collision.World{Bounds: bounds, Solids: solids},
 		DepthProps:  depthProps,
 	}
 }

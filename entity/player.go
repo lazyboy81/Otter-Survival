@@ -3,6 +3,7 @@ package entity
 import (
 	"math"
 	"otter-survival/assets"
+	"otter-survival/collision"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -35,6 +36,7 @@ func NewPlayer(x, y float32, pt PlayerType) *Player {
 			Position: rl.NewVector2(x, y),
 			Width:    playerSize,
 			Height:   playerSize,
+			Collider: footCollider(),
 		},
 		frameCounter: 0,
 		currentFrame: 0,
@@ -44,7 +46,7 @@ func NewPlayer(x, y float32, pt PlayerType) *Player {
 	}
 }
 
-func (p *Player) Update(dt float32, width, height int) {
+func (p *Player) Update(dt float32, world collision.World) {
 	p.frameCounter++
 
 	dir := rl.Vector2{}
@@ -73,22 +75,8 @@ func (p *Player) Update(dt float32, width, height int) {
 
 	dir = dir.Normalize()
 
-	p.Position = p.Position.Add(dir.Scale(playerSpeed).Scale(dt))
-
-	// Clamp to screen edges
-	if p.Position.X < 0 {
-		p.Position.X = 0
-	}
-	if p.Position.Y < 0 {
-		p.Position.Y = 0
-	}
-
-	if p.Position.X+float32(p.Width) > float32(width) {
-		p.Position.X = float32(width) - float32(p.Width)
-	}
-	if p.Position.Y+float32(p.Height) > float32(height) {
-		p.Position.Y = float32(height) - float32(p.Height)
-	}
+	delta := dir.Scale(playerSpeed * dt)
+	p.Move(delta.X, delta.Y, world)
 }
 
 func (p *Player) Render() {
