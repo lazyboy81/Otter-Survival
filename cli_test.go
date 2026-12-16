@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"otter-survival/assets"
+	"otter-survival/entity"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -39,6 +40,22 @@ func fixtureMap(t *testing.T, gid int) string {
 	return path
 }
 
+func TestCLIEnemyArchetypes(t *testing.T) {
+	path := fixtureMap(t, 1)
+	for _, definition := range entity.EnemyDefinitions() {
+		var result simulationResult
+		data := callCLI(t, 0, "simulate", "--map", path, "--actor", "enemy", "--enemy-type", definition.Name,
+			"--x", "10", "--y", "40", "--target-x", "140", "--target-y", "40", "--steps", "60", "--json")
+		if err := json.Unmarshal(data, &result); err != nil {
+			t.Fatal(err)
+		}
+		if !result.Passed || result.EnemyType != definition.Name || result.EnemyID != 1 || result.EnemyStats == nil || *result.EnemyStats != definition.Stats ||
+			math.Abs(float64(result.Position.X-10-definition.Stats.Speed)) > 0.001 || result.SourceFrame.Y != float32(definition.SpriteRow*24) {
+			t.Fatalf("CLI did not simulate the selected archetype: %s", data)
+		}
+	}
+}
+
 func callCLI(t *testing.T, wantCode int, args ...string) []byte {
 	t.Helper()
 	var out, stderr bytes.Buffer
@@ -59,7 +76,7 @@ func TestHeadlessVerificationDeterministic(t *testing.T) {
 	if err := json.Unmarshal(first, &report); err != nil {
 		t.Fatal(err)
 	}
-	if !report.Passed || len(report.Checks) != 6 || report.VisualReview == "" {
+	if !report.Passed || len(report.Checks) != 7 || report.VisualReview == "" {
 		t.Fatalf("incomplete report: %+v", report)
 	}
 	if rl.IsWindowReady() || rl.IsAudioDeviceReady() || assets.GTextures != nil {
@@ -70,7 +87,7 @@ func TestHeadlessVerificationDeterministic(t *testing.T) {
 func TestSimulateUsesGameMovement(t *testing.T) {
 	path := fixtureMap(t, 1)
 	for _, actor := range []string{"player", "enemy"} {
-		args := []string{"simulate", "--map", path, "--actor", actor, "--x", "10", "--y", "40", "--steps", "120", "--json"}
+		args := []string{"simulate", "--map", path, "--actor", actor, "--x", "10", "--y", "40", "--steps", "240", "--json"}
 		if actor == "enemy" {
 			args = append(args, "--target-x", "140", "--target-y", "40")
 		}
@@ -102,6 +119,7 @@ func TestCLIRejectsBadInput(t *testing.T) {
 		{"simulate", "--actor", "boss"}, {"simulate", "--dt", "NaN"}, {"simulate", "--dt", "Inf"},
 		{"simulate", "--dt", "0"}, {"simulate", "--dt", "1e-100"}, {"simulate", "--steps", "-1"},
 		{"simulate", "--x", "10"}, {"simulate", "--target-y", "10"}, {"simulate", "--move-x", "1e30"},
+		{"simulate", "--actor", "enemy", "--enemy-type", "boss"}, {"simulate", "--enemy-type", "wolf"},
 	} {
 		callCLI(t, 2, args...)
 	}

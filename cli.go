@@ -99,14 +99,17 @@ type point struct {
 }
 
 type simulationResult struct {
-	Passed      bool         `json:"passed"`
-	Actor       string       `json:"actor"`
-	Steps       int          `json:"steps"`
-	DT          float32      `json:"dt"`
-	Start       point        `json:"start"`
-	Position    point        `json:"position"`
-	SourceFrame rl.Rectangle `json:"source_frame"`
-	Error       string       `json:"error,omitempty"`
+	Passed      bool               `json:"passed"`
+	Actor       string             `json:"actor"`
+	Steps       int                `json:"steps"`
+	DT          float32            `json:"dt"`
+	Start       point              `json:"start"`
+	Position    point              `json:"position"`
+	SourceFrame rl.Rectangle       `json:"source_frame"`
+	EnemyType   string             `json:"enemy_type,omitempty"`
+	EnemyID     entity.EnemyID     `json:"enemy_id,omitempty"`
+	EnemyStats  *entity.EnemyStats `json:"enemy_stats,omitempty"`
+	Error       string             `json:"error,omitempty"`
 }
 
 func simulateCommand(args []string, out, errOut io.Writer) int {
@@ -114,6 +117,7 @@ func simulateCommand(args []string, out, errOut io.Writer) int {
 	fs.SetOutput(errOut)
 	path := fs.String("map", map_maker.DefaultMapPath, "Tiled JSON map path")
 	actor := fs.String("actor", "player", "player or enemy")
+	enemyName := fs.String("enemy-type", "larvae", "larvae, fly, thingy or wolf (enemy actor only)")
 	x := fs.Float64("x", 0, "sprite starting X; supply together with --y (default: valid player spawn)")
 	y := fs.Float64("y", 0, "sprite starting Y")
 	mx := fs.Float64("move-x", 1, "player movement direction X (normalized with Y)")
@@ -128,6 +132,11 @@ func simulateCommand(args []string, out, errOut io.Writer) int {
 	}
 	set := map[string]bool{}
 	fs.Visit(func(f *flag.Flag) { set[f.Name] = true })
+	kind, validKind := entity.ParseEnemyType(*enemyName)
+	if !validKind || (*actor != "enemy" && set["enemy-type"]) {
+		fmt.Fprintln(errOut, "enemy-type requires --actor enemy and must be larvae, fly, thingy or wolf")
+		return 2
+	}
 	if (*actor != "player" && *actor != "enemy") || *steps < 1 || *steps > 100000 || float32(*dt) <= 0 || *dt > 1 ||
 		set["x"] != set["y"] || set["target-x"] != set["target-y"] {
 		fmt.Fprintln(errOut, "use actor player|enemy, 1..100000 steps, 0 < dt <= 1, and complete coordinate pairs")
@@ -146,7 +155,7 @@ func simulateCommand(args []string, out, errOut io.Writer) int {
 	if set["target-x"] {
 		target = &point{float32(*tx), float32(*ty)}
 	}
-	result, err := simulate(simulationResult{Actor: *actor, Steps: *steps, DT: float32(*dt)}, *path, start, target, rl.Vector2{X: float32(*mx), Y: float32(*my)})
+	result, err := simulate(simulationResult{Actor: *actor, Steps: *steps, DT: float32(*dt)}, *path, start, target, rl.Vector2{X: float32(*mx), Y: float32(*my)}, kind)
 	result.Passed = err == nil
 	if err != nil {
 		result.Error = err.Error()
@@ -167,7 +176,7 @@ func simulateCommand(args []string, out, errOut io.Writer) int {
 	return 0
 }
 
-func simulate(result simulationResult, path string, start, targetPosition *point, direction rl.Vector2) (simulationResult, error) {
+func simulate(result simulationResult, path string, start, targetPosition *point, direction rl.Vector2, kind entity.EnemyType) (simulationResult, error) {
 	world, err := map_maker.ReadMap(path)
 	if err != nil {
 		return result, err
@@ -195,7 +204,13 @@ func simulate(result simulationResult, path string, start, targetPosition *point
 		if !world.Collision.CanPlace(target.SpriteBounds(), target.Collider) {
 			return result, fmt.Errorf("enemy target is outside the map or inside a solid")
 		}
-		enemy = entity.NewEnemy(player.Position.X, player.Position.Y, entity.Larvae, target)
+		run.enemies = entity.NewEnemyManager(target)
+		enemy, err = run.enemies.Spawn(kind, player.Position, world.Collision)
+		if err != nil {
+			return result, err
+		}
+		stats := enemy.Stats
+		result.EnemyType, result.EnemyID, result.EnemyStats = kind.String(), enemy.ID, &stats
 		current = &enemy.Entity
 	}
 	for i := 0; i < result.Steps; i++ {
@@ -203,7 +218,8 @@ func simulate(result simulationResult, path string, start, targetPosition *point
 			run.Step(result.DT, direction, world)
 			result.SourceFrame = player.SourceFrame()
 		} else {
-			enemy.Update(result.DT, world.Collision)
+			run.enemies.Update(result.DT, world.Collision)
+			run.enemies.RemoveDead()
 			result.SourceFrame = enemy.SourceFrame()
 		}
 		result.Position = point{current.Position.X, current.Position.Y}

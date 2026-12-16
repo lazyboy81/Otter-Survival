@@ -63,6 +63,8 @@ To understand or extend this code, look up AABB intersection, local versus world
 
 ## Checks
 
+Enemy archetypes and the run-owned manager are described in [the enemy lifecycle guide](docs/enemies.md). Select a type headlessly with `go run . simulate --actor enemy --enemy-type wolf --x 0 --y 0 --steps 600 --json`.
+
 ```powershell
 go test ./...
 go vet ./...

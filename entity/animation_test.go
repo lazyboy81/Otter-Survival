@@ -35,7 +35,10 @@ func TestPlayerInputAndAnimationWithoutDrawing(t *testing.T) {
 	if coarse.SourceFrame() != fine.SourceFrame() || coarse.Position != fine.Position {
 		t.Fatal("animation and movement must depend on simulated time rather than draw count")
 	}
-	enemy := NewEnemy(100, 100, Wolf, NewPlayer(200, 100, Otter))
+	enemy, err := NewEnemy(100, 100, Wolf, NewPlayer(200, 100, Otter))
+	if err != nil {
+		t.Fatal(err)
+	}
 	enemy.Update(0.125, world)
 	if enemy.SourceFrame().X != 24 || enemy.SourceFrame().Y != 72 {
 		t.Fatal("enemy animation must also advance without drawing")

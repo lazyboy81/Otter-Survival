@@ -48,6 +48,7 @@ func verifyWorld(path string, seed int64, steps int) verificationReport {
 	report.add("authored_geometry", fmt.Sprintf("%d solids and %d static decorations match Tiled", len(world.Collision.Solids), len(world.DepthProps)), world.AuditSource(path))
 	err = verifyAtlases(world)
 	report.add("atlas_sampling", "tile and actor source rectangles stay inside their packed cells", err)
+	report.add("enemy_lifecycle", "four configured types, stable instance IDs and adjacent-death removal", verifyEnemyLifecycle(world))
 	views, err := verifyTileViews(world)
 	report.add("tile_access", fmt.Sprintf("%d camera views use valid layer indices", views), err)
 	contacts, slides, err := verifyWallContacts(world)
@@ -100,12 +101,16 @@ func verifyAtlases(world *map_maker.WorldMap) error {
 		}
 	}
 	target := entity.NewPlayer(900, 600, entity.Otter)
-	for _, kind := range []entity.EnemyType{entity.Larvae, entity.Fly, entity.Thingy, entity.Wolf} {
-		enemy := entity.NewEnemy(0, 0, kind, target)
+	for _, definition := range entity.EnemyDefinitions() {
+		kind := definition.Kind
+		enemy, err := entity.NewEnemy(0, 0, kind, target)
+		if err != nil {
+			return err
+		}
 		for i := 0; i < 32; i++ {
 			enemy.Update(0.125, world.Collision)
 			if !frameFits(enemy.SourceFrame(), enemies) {
-				return fmt.Errorf("enemy row %g has an invalid source frame: %+v", kind, enemy.SourceFrame())
+				return fmt.Errorf("enemy %s has an invalid source frame: %+v", kind, enemy.SourceFrame())
 			}
 		}
 	}
@@ -204,9 +209,12 @@ func verifyTraversal(world *map_maker.WorldMap, seed int64, steps int) error {
 			return fmt.Errorf("no valid spawn in region %d", region)
 		}
 		run.player.Position = rl.Vector2{X: spawn.X, Y: spawn.Y}
-		var enemies []*entity.Enemy
-		for i, kind := range []entity.EnemyType{entity.Larvae, entity.Fly, entity.Thingy, entity.Wolf} {
-			enemy := entity.NewEnemy(spawn.X, spawn.Y, kind, run.player)
+		for i, definition := range entity.EnemyDefinitions() {
+			kind := definition.Kind
+			enemy, err := entity.NewEnemy(spawn.X, spawn.Y, kind, run.player)
+			if err != nil {
+				return err
+			}
 			preferred := enemy.SpriteBounds()
 			preferred.X += float32((i%2)*128 - 64)
 			preferred.Y += float32((i/2)*128 - 64)
@@ -214,8 +222,9 @@ func verifyTraversal(world *map_maker.WorldMap, seed int64, steps int) error {
 			if !ok {
 				return fmt.Errorf("no valid enemy spawn in region %d", region)
 			}
-			enemy.Position = rl.Vector2{X: position.X, Y: position.Y}
-			enemies = append(enemies, enemy)
+			if _, err := run.enemies.Spawn(kind, rl.Vector2{X: position.X, Y: position.Y}, world.Collision); err != nil {
+				return err
+			}
 		}
 		direction := directions[0]
 		for step := 0; step < steps; step++ {
@@ -229,13 +238,60 @@ func verifyTraversal(world *map_maker.WorldMap, seed int64, steps int) error {
 			if err := verifyCamera(run, world); err != nil {
 				return fmt.Errorf("region %d step %d: %w", region, step, err)
 			}
-			for i, enemy := range enemies {
-				enemy.Update(1.0/60, world.Collision)
+			for i, enemy := range run.enemies.Enemies() {
 				if !world.Collision.CanPlace(enemy.SpriteBounds(), enemy.Collider) {
 					return fmt.Errorf("seed %d region %d step %d: invalid enemy %d placement", seed, region, step, i)
 				}
 			}
 		}
+	}
+	return nil
+}
+
+func verifyEnemyLifecycle(world *map_maker.WorldMap) error {
+	run := newRun(world)
+	if run == nil {
+		return fmt.Errorf("no valid player spawn for enemy lifecycle check")
+	}
+	manager := run.enemies
+	definitions := entity.EnemyDefinitions()
+	spawned := make([]*entity.Enemy, 0, 6)
+	for i := 0; i < 6; i++ {
+		definition := definitions[i%len(definitions)]
+		enemy, err := manager.Spawn(definition.Kind, run.player.Position, world.Collision)
+		if err != nil {
+			return err
+		}
+		if enemy.Kind != definition.Kind || enemy.Stats != definition.Stats || enemy.SourceFrame().Y != float32(definition.SpriteRow*24) {
+			return fmt.Errorf("%s does not match its definition", definition.Name)
+		}
+		spawned = append(spawned, enemy)
+	}
+	spawned[1].MarkDead()
+	spawned[2].MarkDead()
+	spawned[4].MarkDead()
+	manager.Update(1.0/60, world.Collision)
+	if manager.RemoveDead() != 3 || manager.Len() != 3 {
+		return fmt.Errorf("adjacent dead enemies were not removed correctly")
+	}
+	for i, want := range []entity.EnemyID{1, 4, 6} {
+		if manager.Enemies()[i].ID != want || !manager.Enemies()[i].Alive() {
+			return fmt.Errorf("survivor order or IDs changed")
+		}
+	}
+	if manager.RemoveDead() != 0 {
+		return fmt.Errorf("removing dead enemies twice must be harmless")
+	}
+	for _, enemy := range manager.Enemies() {
+		enemy.MarkDead()
+	}
+	manager.RemoveDead()
+	enemy, err := manager.Spawn(entity.Wolf, run.player.Position, world.Collision)
+	if err != nil {
+		return err
+	}
+	if enemy.ID != 7 {
+		return fmt.Errorf("enemy instance ID was reused during a run")
 	}
 	return nil
 }

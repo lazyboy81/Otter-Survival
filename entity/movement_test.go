@@ -17,7 +17,10 @@ func TestPlayerAndEnemyShareWorldResolution(t *testing.T) {
 		t.Fatalf("player must slide with its feet against the wall: %+v", player.Position)
 	}
 	target := NewPlayer(80, 20, Otter)
-	enemy := NewEnemy(10, 20, Larvae, target)
+	enemy, err := NewEnemy(10, 20, Larvae, target)
+	if err != nil {
+		t.Fatal(err)
+	}
 	enemy.Update(10, world)
 	if enemy.Position.X != 32 || enemy.Position.Y != 20 || !world.CanPlace(enemy.SpriteBounds(), enemy.Collider) {
 		t.Fatalf("enemy pursuit must stop at the same wall: %+v", enemy.Position)

@@ -24,6 +24,7 @@ go run . verify-world --map assets/map/tideline_ruins_map.tmj --seed 166 --steps
 | Map loading | Finite orthogonal 16x16 map, valid dimensions and layer lengths, supported tile IDs and rectangle geometry |
 | Authored geometry | Every runtime solid matches Tiled coordinates and order; static decoration counts match; no unrecognized environmental object layers |
 | Atlas sampling | All drawn tile rectangles fit the atlas; player/enemy animation frames fit their packed cells |
+| Enemy lifecycle | Four configured archetypes match their definitions; adjacent dead entries are removed safely; survivor order and instance IDs stay stable |
 | Tile access | 288 viewport cases, including all map edges, outside-map cameras, rotations and multiple zoom levels, produce safe tile indices |
 | Wall contact | Clear approaches to authored obstacle faces stop safely, then test movement along the wall |
 | Traversal and camera | Player movement and four existing enemy pursuit types stay valid across center/corner spawn regions; the clamped camera and rendered player stay aligned |
@@ -38,10 +39,12 @@ PNG dimensions are read using Go's image decoder, not GPU textures. The report s
 go run . simulate --actor player --move-x 1 --move-y 1 --steps 120 --json
 go run . simulate --actor player --x 320 --y 274 --move-x 1 --steps 120 --json
 go run . simulate --actor enemy --x 0 --y 0 --steps 600 --json
+go run . simulate --actor enemy --enemy-type wolf --x 0 --y 0 --steps 600 --json
 ```
 
 - `--map`: map path; defaults to the arena.
-- `--actor`: `player` or `enemy` (the existing Larvae pursuit implementation).
+- `--actor`: `player` or `enemy`.
+- `--enemy-type`: `larvae`, `fly`, `thingy` or `wolf`; valid with `--actor enemy`, defaults to `larvae`. JSON includes the selected definition's stats and the spawned instance ID.
 - `--x`, `--y`: optional starting sprite origin, in world pixels. Supply both. Omit them to use the game's valid player spawn.
 - `--move-x`, `--move-y`: player movement direction. The same normalization as keyboard input applies, so `(1, 1)` has the same speed as `(1, 0)`.
 - `--target-x`, `--target-y`: optional enemy target sprite origin. Supply both. The default is the game's player spawn. Both actor and target placements must be valid.

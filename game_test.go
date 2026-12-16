@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"otter-survival/collision"
+	"otter-survival/entity"
 	"otter-survival/map_maker"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -30,6 +31,10 @@ func TestRunLifecycle(t *testing.T) {
 		t.Fatal("Play must start a run")
 	}
 	first := game.run
+	firstManager := first.enemies
+	if _, err := first.enemies.Spawn(entity.Wolf, first.player.Position, world.Collision); err != nil {
+		t.Fatal(err)
+	}
 	spawn := first.player.Position
 	camera := first.camera
 	first.elapsed = 83.5
@@ -59,6 +64,22 @@ func TestRunLifecycle(t *testing.T) {
 	}
 	if game.run.debugCollision {
 		t.Fatal("Restart must reset the collision overlay")
+	}
+	if game.run.enemies == firstManager || game.run.enemies.Len() != 0 {
+		t.Fatal("Restart must create an empty enemy manager")
+	}
+	freshEnemy, err := game.run.enemies.Spawn(entity.Larvae, rl.Vector2{X: spawn.X - 100, Y: spawn.Y}, world.Collision)
+	if err != nil || freshEnemy.ID != 1 {
+		t.Fatal("Restart must reset instance IDs")
+	}
+	game.run.Step(0.5, rl.Vector2{}, world)
+	if freshEnemy.Position.X <= spawn.X-100 {
+		t.Fatal("new enemies must target the restarted player rather than the old one")
+	}
+	freshEnemy.MarkDead()
+	game.run.Step(0, rl.Vector2{}, world)
+	if game.run.enemies.Len() != 0 {
+		t.Fatal("run update must remove dead enemies after updating")
 	}
 	if game.world != world {
 		t.Fatal("restarting must retain the shared static map")

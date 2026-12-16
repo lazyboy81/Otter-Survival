@@ -12,6 +12,7 @@ import (
 // Run holds only data that is reset when Play or Restart is selected.
 type Run struct {
 	player         *entity.Player
+	enemies        *entity.EnemyManager
 	camera         rl.Camera2D
 	elapsed        float32
 	debugCollision bool
@@ -29,7 +30,8 @@ func newRun(world *map_maker.WorldMap) *Run {
 	}
 	player.Position.X, player.Position.Y = spawn.X, spawn.Y
 	run := &Run{
-		player: player,
+		player:  player,
+		enemies: entity.NewEnemyManager(player),
 		camera: rl.NewCamera2D(
 			rl.NewVector2(screenWidth/2, screenHeight/2),
 			player.Position, 0, ratio,
@@ -63,6 +65,8 @@ func (g *Game) updatePlaying(dt float32) {
 func (r *Run) Step(dt float32, direction rl.Vector2, world *map_maker.WorldMap) {
 	r.elapsed += dt
 	r.player.Update(dt, direction, world.Collision)
+	r.enemies.Update(dt, world.Collision)
+	r.enemies.RemoveDead()
 	updateCameraCoordinates(&r.camera, r.player, world)
 }
 
@@ -92,18 +96,7 @@ func (g *Game) drawPlaying() {
 			tile.RenderBasedOnViewport(screenWidth, screenHeight, world.Width, world.Height, run.camera)
 		}
 	}
-	playerBaseY := float32(math.Round(float64(run.player.Position.Y))) + float32(run.player.Height)
-	playerDrawn := false
-	for _, prop := range world.DepthProps {
-		if !playerDrawn && playerBaseY < float32(prop.BaseY) {
-			run.player.Render()
-			playerDrawn = true
-		}
-		prop.Render()
-	}
-	if !playerDrawn {
-		run.player.Render()
-	}
+	run.drawActorsAndProps(world)
 	for _, tile := range *world.RenderTiles {
 		if tile.Name == "Foreground" {
 			tile.RenderBasedOnViewport(screenWidth, screenHeight, world.Width, world.Height, run.camera)
@@ -116,6 +109,12 @@ func (g *Game) drawPlaying() {
 		}
 		drawCollisionRect(run.player.SpriteBounds(), rl.SkyBlue, run.camera.Zoom)
 		drawCollisionRect(run.player.CollisionBounds(), rl.Lime, run.camera.Zoom)
+		for _, enemy := range run.enemies.Enemies() {
+			if enemy.Alive() {
+				drawCollisionRect(enemy.SpriteBounds(), rl.SkyBlue, run.camera.Zoom)
+				drawCollisionRect(enemy.CollisionBounds(), rl.Lime, run.camera.Zoom)
+			}
+		}
 	}
 	rl.EndMode2D()
 
