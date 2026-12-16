@@ -1,0 +1,112 @@
+package main
+
+import (
+	"math"
+	"otter-survival/entity"
+	"otter-survival/map_maker"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
+
+// Run holds only data that is reset when Play or Restart is selected.
+type Run struct {
+	player  *entity.Player
+	camera  rl.Camera2D
+	elapsed float32
+}
+
+func newRun(world *map_maker.WorldMap) *Run {
+	player := entity.NewPlayer(0, 0, entity.Otter)
+	player.Position = rl.NewVector2(
+		float32(world.MapWidth()-player.Width)/2,
+		float32(world.MapHeight()-player.Height)/2,
+	)
+	run := &Run{
+		player: player,
+		camera: rl.NewCamera2D(
+			rl.NewVector2(screenWidth/2, screenHeight/2),
+			player.Position, 0, ratio,
+		),
+	}
+	updateCameraCoordinates(&run.camera, player, world)
+	return run
+}
+
+func endRunButton() menuButton {
+	return menuButton{"End run", rl.NewRectangle(screenWidth-174, 20, 154, 44)}
+}
+
+func (g *Game) updatePlaying(dt float32) {
+	button := endRunButton()
+	endClicked := rl.IsMouseButtonPressed(rl.MouseButtonLeft) &&
+		rl.CheckCollisionPointRec(rl.GetMousePosition(), button.bounds)
+	// A manual ending until player death and boss victory are implemented.
+	if rl.IsKeyPressed(rl.KeyEscape) || endClicked {
+		g.transition(StateFinish)
+		return
+	}
+	run := g.run
+	run.elapsed += dt
+	run.player.Update(dt, g.world.MapWidth(), g.world.MapHeight())
+	for i := range *g.world.Objects {
+		object := &(*g.world.Objects)[i]
+		object.Update(dt)
+		object.Collides(&run.player.Entity)
+	}
+	updateCameraCoordinates(&run.camera, run.player, g.world)
+}
+
+func (g *Game) drawPlaying() {
+	run, world := g.run, g.world
+	rl.ClearBackground(rl.Black)
+	rl.BeginMode2D(run.camera)
+	for _, tile := range *world.RenderTiles {
+		if tile.Name != "Foreground" {
+			tile.RenderBasedOnViewport(screenWidth, screenHeight, world.Width, world.Height, run.camera)
+		}
+	}
+	for _, object := range *world.Objects {
+		object.Render(&run.camera)
+	}
+	playerBaseY := float32(math.Round(float64(run.player.Position.Y))) + float32(run.player.Height)
+	playerDrawn := false
+	for _, prop := range world.DepthProps {
+		if !playerDrawn && playerBaseY < float32(prop.BaseY) {
+			run.player.Render()
+			playerDrawn = true
+		}
+		prop.Render()
+	}
+	if !playerDrawn {
+		run.player.Render()
+	}
+	for _, tile := range *world.RenderTiles {
+		if tile.Name == "Foreground" {
+			tile.RenderBasedOnViewport(screenWidth, screenHeight, world.Width, world.Height, run.camera)
+		}
+	}
+	rl.EndMode2D()
+
+	// UI stays in screen coordinates, outside the world camera.
+	rl.DrawRectangle(20, 20, 250, 76, uiPanel)
+	rl.DrawText("TIDELINE RUINS", 36, 30, 20, uiMuted)
+	rl.DrawText(formatDuration(run.elapsed), 36, 56, 24, uiText)
+	button := endRunButton()
+	drawButton(button, rl.CheckCollisionPointRec(rl.GetMousePosition(), button.bounds))
+	rl.DrawRectangle(20, screenHeight-52, 420, 32, uiPanel)
+	rl.DrawText("WASD: move    Escape: end run", 32, screenHeight-46, 20, uiText)
+}
+
+func updateCameraCoordinates(camera *rl.Camera2D, player *entity.Player, world *map_maker.WorldMap) {
+	camera.Target.X = clampCameraAxis(player.Position.X+float32(player.Width)/2, float32(world.MapWidth()), screenWidth, camera.Zoom)
+	camera.Target.Y = clampCameraAxis(player.Position.Y+float32(player.Height)/2, float32(world.MapHeight()), screenHeight, camera.Zoom)
+}
+
+func clampCameraAxis(target, worldSize, viewportSize, zoom float32) float32 {
+	halfView := viewportSize / (2 * zoom)
+	if worldSize <= 2*halfView {
+		return worldSize / 2
+	}
+	target = float32(math.Round(float64(target)))
+	return max(halfView, min(target, worldSize-halfView))
+}

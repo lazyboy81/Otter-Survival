@@ -1,4 +1,4 @@
-APP_NAME=pong
+APP_NAME=otter-survival
 CMD=.
 BUILD_DIR=build
 
@@ -7,8 +7,8 @@ BUILD_DIR=build
 clean:
 	rm -rf $(BUILD_DIR)
 
-run: main.go
-	go run $(CMD)/main.go
+run:
+	go run $(CMD)
 
 build:
-	go build -o $(BUILD_DIR)/flappy.exe .
+	go build -o $(BUILD_DIR)/$(APP_NAME).exe $(CMD)

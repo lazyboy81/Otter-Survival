@@ -1,0 +1,69 @@
+package main
+
+import "otter-survival/map_maker"
+
+type GameState uint8
+
+const (
+	StateMenu GameState = iota
+	StatePlaying
+	StateFinish
+)
+
+// Game owns application state. Assets and the static map live across runs.
+type Game struct {
+	state  GameState
+	world  *map_maker.WorldMap
+	run    *Run
+	menu   menuScreen
+	finish finishScreen
+	quit   bool
+}
+
+func newGame(world *map_maker.WorldMap) *Game {
+	return &Game{state: StateMenu, world: world}
+}
+
+// transition is the only place that changes state or starts/discards a run.
+// Illegal transitions leave the current run untouched.
+func (g *Game) transition(next GameState) bool {
+	allowed := (g.state == StateMenu && next == StatePlaying) ||
+		(g.state == StatePlaying && next == StateFinish) ||
+		(g.state == StateFinish && (next == StatePlaying || next == StateMenu))
+	if !allowed {
+		return false
+	}
+	switch next {
+	case StatePlaying:
+		g.run = newRun(g.world)
+	case StateFinish:
+		g.finish = finishScreen{duration: g.run.elapsed}
+		g.run = nil
+	case StateMenu:
+		g.menu = menuScreen{}
+	}
+	g.state = next
+	return true
+}
+
+func (g *Game) Update(dt float32) {
+	switch g.state {
+	case StateMenu:
+		g.menu.Update(g)
+	case StatePlaying:
+		g.updatePlaying(dt)
+	case StateFinish:
+		g.finish.Update(g)
+	}
+}
+
+func (g *Game) Draw() {
+	switch g.state {
+	case StateMenu:
+		g.menu.Draw()
+	case StatePlaying:
+		g.drawPlaying()
+	case StateFinish:
+		g.finish.Draw()
+	}
+}
