@@ -109,7 +109,7 @@ type simulationResult struct {
 	Health         float32                     `json:"health"`
 	Dead           bool                        `json:"dead"`
 	Kills          int                         `json:"kills"`
-	XP             int                         `json:"xp"`
+	XP             float64                     `json:"xp"`
 	Pickups        int                         `json:"pickups"`
 	Enemies        int                         `json:"enemies"`
 	Elapsed        float32                     `json:"elapsed"`

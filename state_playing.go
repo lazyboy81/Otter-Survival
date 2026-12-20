@@ -9,6 +9,7 @@ import (
 	"otter-survival/entity"
 	"otter-survival/map_maker"
 	"otter-survival/pickups"
+	"otter-survival/progression"
 	"otter-survival/spawning"
 	"otter-survival/weapons"
 
@@ -31,7 +32,8 @@ type Run struct {
 	damageByWeapon map[combat.WeaponID]float32
 	kills          int
 	pickups        *pickups.System
-	xp             int
+	xp             float64
+	passives       progression.Passives
 	camera         rl.Camera2D
 	elapsed        float32
 	debugCollision bool
@@ -69,6 +71,7 @@ func newRun(world *map_maker.WorldMap) *Run {
 		),
 	}
 	updateCameraCoordinates(&run.camera, player, world)
+	run.applyStats()
 	return run
 }
 
@@ -124,7 +127,7 @@ func (r *Run) Step(dt float32, direction rl.Vector2, world *map_maker.WorldMap) 
 		r.player.ReceiveContact(enemy)
 	}
 	collected := r.pickups.Update(dt, r.player)
-	r.xp += collected.XP
+	r.xp += float64(collected.XP) * r.passives.Stats().XP
 	r.enemies.RemoveDead()
 }
 
@@ -200,7 +203,7 @@ func (g *Game) drawPlaying() {
 	rl.DrawText("TIDELINE RUINS", 36, 30, 20, uiMuted)
 	rl.DrawText(formatDuration(run.elapsed), 36, 56, 24, uiText)
 	rl.DrawText(fmt.Sprintf("HP %.0f / %.0f", run.player.Health.Current(), run.player.Health.Max()), 36, 88, 20, uiText)
-	rl.DrawText(fmt.Sprintf("Kills %d  XP %d", run.kills, run.xp), 36, 112, 20, uiText)
+	rl.DrawText(fmt.Sprintf("Kills %d  XP %.0f", run.kills, run.xp), 36, 112, 20, uiText)
 	button := endRunButton()
 	drawButton(button, rl.CheckCollisionPointRec(rl.GetMousePosition(), button.bounds))
 	rl.DrawRectangle(20, screenHeight-52, 550, 32, uiPanel)

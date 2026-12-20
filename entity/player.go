@@ -23,6 +23,7 @@ const (
 
 type Player struct {
 	Entity
+	MoveSpeed       float32
 	Health          combat.Health
 	invulnerableFor float32
 	animation       animation
@@ -33,6 +34,7 @@ type Player struct {
 
 func NewPlayer(x, y float32, pt PlayerType) *Player {
 	return &Player{
+		MoveSpeed: playerSpeed,
 		Entity: Entity{
 			Position: rl.NewVector2(x, y),
 			Width:    playerSize,
@@ -60,7 +62,7 @@ func (p *Player) Update(dt float32, dir rl.Vector2, world collision.World) {
 
 	dir = dir.Normalize()
 
-	delta := dir.Scale(playerSpeed * dt)
+	delta := dir.Scale(p.MoveSpeed * dt)
 	p.Move(delta.X, delta.Y, world)
 	p.Frames.X = p.animation.update(dt, p.isMoving)
 }
