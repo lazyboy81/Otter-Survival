@@ -8,6 +8,7 @@ const (
 	StateMenu GameState = iota
 	StatePlaying
 	StateFinish
+	StateLevelUp
 )
 
 // Game owns application state. Assets and the static map live across runs.
@@ -30,12 +31,17 @@ func newGame(world *map_maker.WorldMap) *Game {
 func (g *Game) transition(next GameState) bool {
 	allowed := (g.state == StateMenu && next == StatePlaying) ||
 		(g.state == StatePlaying && next == StateFinish) ||
+		(g.state == StatePlaying && next == StateLevelUp && g.run.progress.Pending > 0) ||
+		(g.state == StateLevelUp && next == StatePlaying && g.run.progress.Pending == 0) ||
 		(g.state == StateFinish && (next == StatePlaying || next == StateMenu))
 	if !allowed {
 		return false
 	}
 	switch next {
 	case StatePlaying:
+		if g.state == StateLevelUp {
+			break
+		}
 		run := newRun(g.world)
 		if run == nil {
 			g.runError = "No clear player spawn found in this map."
@@ -64,6 +70,8 @@ func (g *Game) Update(dt float32) {
 		g.updatePlaying(dt)
 	case StateFinish:
 		g.finish.Update(g)
+	case StateLevelUp:
+		g.updateLevelUp()
 	}
 }
 
@@ -75,6 +83,8 @@ func (g *Game) Draw() {
 		g.drawPlaying()
 	case StateFinish:
 		g.finish.Draw()
+	case StateLevelUp:
+		g.drawLevelUp()
 	}
 	if g.runError != "" {
 		drawCenteredText(g.runError, 556, 20, uiAccent)

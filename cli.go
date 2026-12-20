@@ -238,6 +238,10 @@ func simulate(result simulationResult, path string, start, targetPosition *point
 		current = &enemy.Entity
 	}
 	for i := 0; i < result.Steps; i++ {
+		for enemy == nil && run.progress.Pending > 0 {
+			run.player.Health.Heal(20)
+			run.progress.Resolve()
+		}
 		if enemy == nil && !player.Health.Alive() {
 			break
 		}

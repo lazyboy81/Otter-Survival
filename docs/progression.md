@@ -13,3 +13,7 @@ Learn/look up: per-run lifecycle, idempotent event consumption, injected RNG, la
 Each category has five additive ranks: Might +10% damage, Quick Reflexes +8% attack speed, Swift Paws +5% movement, Vitality +10 max/current HP, Magnetism +25% attraction radius, Precision +10% projectile speed, Amplification +10% weapon area/range, Wisdom +10% XP. Values are recomputed from base stats, never multiplied repeatedly into already-modified values.
 
 Vitality grants the maximum's increase as current health, preserving missing HP. Reapplying unchanged stats grants nothing; dead players cannot be resurrected. XP keeps fractional Wisdom rewards rather than rounding each orb. Configuration and aggregation are in progression/passives.go; Run.applyStats connects every category to actual mechanics. Learn/look up: additive aggregation, base versus effective stats, fractional rewards and explicit max-HP policies.
+
+## Linear levels and queued choices (ONE-180)
+
+Level starts at one. Thresholds default to 5 + 3*(current level-1). Fractional XP and overflow are retained; a large collection can earn multiple levels and queues one choice for each. LevelUp freezes Run.Step, including movement, combat, projectiles, invulnerability, spawning and active time. Resolving one choice consumes one queued entry; only an empty queue resumes the same run. The basic recovery choice is replaced by the full eligible pool in ONE-181. Learn/look up: progression curves, overflow accounting, state guards and queued modal input.

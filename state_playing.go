@@ -34,6 +34,7 @@ type Run struct {
 	pickups        *pickups.System
 	xp             float64
 	passives       progression.Passives
+	progress       progression.Curve
 	camera         rl.Camera2D
 	elapsed        float32
 	debugCollision bool
@@ -65,6 +66,7 @@ func newRun(world *map_maker.WorldMap) *Run {
 		deadIDs:        make(map[entity.EnemyID]bool),
 		damageByWeapon: make(map[combat.WeaponID]float32),
 		pickups:        pickups.New(pickups.DefaultConfig(), rand.New(rand.NewSource(177))),
+		progress:       progression.NewCurve(5, 3),
 		camera: rl.NewCamera2D(
 			rl.NewVector2(screenWidth/2, screenHeight/2),
 			player.Position, 0, ratio,
@@ -92,17 +94,14 @@ func (g *Game) updatePlaying(dt float32) {
 	if rl.IsKeyPressed(rl.KeyF3) {
 		run.debugCollision = !run.debugCollision
 	}
-	run.Step(dt, movementInput(), g.world)
-	if !run.player.Health.Alive() {
-		g.transition(StateFinish)
-	}
+	g.advancePlaying(dt, movementInput())
 }
 
 // Step is shared by the live game and headless simulation; it never polls input.
 func (r *Run) Step(dt float32, direction rl.Vector2, world *map_maker.WorldMap) {
 	r.deaths = r.deaths[:0]
 	r.hits = nil
-	if !r.player.Health.Alive() || dt < 0 || math.IsNaN(float64(dt)) || math.IsInf(float64(dt), 0) {
+	if !r.player.Health.Alive() || r.progress.Pending > 0 || dt < 0 || math.IsNaN(float64(dt)) || math.IsInf(float64(dt), 0) {
 		return
 	}
 	r.elapsed += dt
@@ -127,7 +126,8 @@ func (r *Run) Step(dt float32, direction rl.Vector2, world *map_maker.WorldMap) 
 		r.player.ReceiveContact(enemy)
 	}
 	collected := r.pickups.Update(dt, r.player)
-	r.xp += float64(collected.XP) * r.passives.Stats().XP
+	r.progress.Add(float64(collected.XP) * r.passives.Stats().XP)
+	r.xp = r.progress.Total
 	r.enemies.RemoveDead()
 }
 
@@ -203,7 +203,7 @@ func (g *Game) drawPlaying() {
 	rl.DrawText("TIDELINE RUINS", 36, 30, 20, uiMuted)
 	rl.DrawText(formatDuration(run.elapsed), 36, 56, 24, uiText)
 	rl.DrawText(fmt.Sprintf("HP %.0f / %.0f", run.player.Health.Current(), run.player.Health.Max()), 36, 88, 20, uiText)
-	rl.DrawText(fmt.Sprintf("Kills %d  XP %.0f", run.kills, run.xp), 36, 112, 20, uiText)
+	rl.DrawText(fmt.Sprintf("Lv.%d  XP %.0f/%.0f", run.progress.Level, run.progress.XP, run.progress.Threshold()), 36, 112, 20, uiText)
 	button := endRunButton()
 	drawButton(button, rl.CheckCollisionPointRec(rl.GetMousePosition(), button.bounds))
 	rl.DrawRectangle(20, screenHeight-52, 550, 32, uiPanel)
