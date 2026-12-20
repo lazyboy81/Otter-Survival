@@ -141,8 +141,8 @@ func verifyTileViews(world *map_maker.WorldMap) (int, error) {
 		for _, y := range []float32{-float32(world.MapHeight()), 0, 96, float32(world.MapHeight()) / 2, float32(world.MapHeight()), float32(world.MapHeight()) * 2} {
 			for _, zoom := range []float32{0.25, 1, 4, 8} {
 				for _, rotation := range []float32{0, 45} {
-					camera := rl.NewCamera2D(rl.Vector2{X: screenWidth / 2, Y: screenHeight / 2}, rl.Vector2{X: x, Y: y}, rotation, zoom)
-					view := map_maker.VisibleTiles(screenWidth, screenHeight, world.Width, world.Height, camera)
+					camera := rl.NewCamera2D(rl.Vector2{X: worldWidth / 2, Y: worldHeight / 2}, rl.Vector2{X: x, Y: y}, rotation, zoom)
+					view := map_maker.VisibleTiles(worldWidth, worldHeight, world.Width, world.Height, camera)
 					if view.StartCol < 0 || view.StartRow < 0 || view.EndCol > world.Width || view.EndRow > world.Height || view.EndCol < view.StartCol || view.EndRow < view.StartRow {
 						return views, fmt.Errorf("invalid tile range at target (%g,%g), zoom %g: %+v", x, y, zoom, view)
 					}
@@ -319,7 +319,7 @@ func verifyEnemyLifecycle(world *map_maker.WorldMap) error {
 }
 
 func verifyCamera(run *Run, world *map_maker.WorldMap) error {
-	view := map_maker.ViewBounds(screenWidth, screenHeight, run.camera)
+	view := map_maker.ViewBounds(worldWidth, worldHeight, run.camera)
 	if float32(world.MapWidth()) >= view.Width && (view.X < 0 || view.Right() > float32(world.MapWidth())) {
 		return fmt.Errorf("camera passes horizontal map bounds")
 	}

@@ -39,7 +39,7 @@ func updateMenu(selected *int, buttons []menuButton) int {
 	clicked := rl.IsMouseButtonPressed(rl.MouseButtonLeft)
 	delta := rl.GetMouseDelta()
 	for i, button := range buttons {
-		if rl.CheckCollisionPointRec(rl.GetMousePosition(), button.bounds) {
+		if mouseOver(button.bounds) {
 			if delta.X != 0 || delta.Y != 0 || clicked {
 				*selected = i
 			}

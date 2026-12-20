@@ -78,7 +78,7 @@ func newRun(world *map_maker.WorldMap) *Run {
 		progress:       progression.NewCurve(5, 3),
 		upgradeRNG:     rand.New(rand.NewSource(181)),
 		camera: rl.NewCamera2D(
-			rl.NewVector2(screenWidth/2, screenHeight/2),
+			rl.NewVector2(worldWidth/2, worldHeight/2),
 			player.Position, 0, ratio,
 		),
 	}
@@ -94,7 +94,7 @@ func endRunButton() menuButton {
 func (g *Game) updatePlaying(dt float32) {
 	button := endRunButton()
 	endClicked := rl.IsMouseButtonPressed(rl.MouseButtonLeft) &&
-		rl.CheckCollisionPointRec(rl.GetMousePosition(), button.bounds)
+		mouseOver(button.bounds)
 	// A manual ending until player death and boss victory are implemented.
 	if rl.IsKeyPressed(rl.KeyEscape) {
 		g.transition(StatePaused)
@@ -125,7 +125,7 @@ func (r *Run) Step(dt float32, direction rl.Vector2, world *map_maker.WorldMap) 
 	r.enemies.RemoveDead()
 	r.enemies.Update(dt, world.Collision)
 	// New spawns do not move until the next frame, preserving offscreen placement.
-	r.director.Update(dt, r.elapsed, map_maker.ViewBounds(screenWidth, screenHeight, r.camera), world.Collision, r.enemies)
+	r.director.Update(dt, r.elapsed, map_maker.ViewBounds(worldWidth, worldHeight, r.camera), world.Collision, r.enemies)
 	r.ensureBoss(world)
 	if r.bossBrain != nil {
 		r.bossBrain.Update(dt, world.Collision)
@@ -176,13 +176,13 @@ func movementInput() rl.Vector2 {
 	return direction
 }
 
-func (g *Game) drawPlaying() {
+func (g *Game) drawWorld() {
 	run, world := g.run, g.world
 	rl.ClearBackground(rl.Black)
 	rl.BeginMode2D(run.camera)
 	for _, tile := range *world.RenderTiles {
 		if tile.Name != "Foreground" {
-			tile.RenderBasedOnViewport(screenWidth, screenHeight, world.Width, world.Height, run.camera)
+			tile.RenderBasedOnViewport(worldWidth, worldHeight, world.Width, world.Height, run.camera)
 		}
 	}
 	for _, item := range run.pickups.Items() {
@@ -204,7 +204,7 @@ func (g *Game) drawPlaying() {
 	run.drawActorsAndProps(world)
 	for _, tile := range *world.RenderTiles {
 		if tile.Name == "Foreground" {
-			tile.RenderBasedOnViewport(screenWidth, screenHeight, world.Width, world.Height, run.camera)
+			tile.RenderBasedOnViewport(worldWidth, worldHeight, world.Width, world.Height, run.camera)
 		}
 	}
 	if run.debugCollision {
@@ -232,6 +232,14 @@ func (g *Game) drawPlaying() {
 		rl.DrawCircleV(projectile.Position, projectile.Radius, uiText)
 	}
 	rl.EndMode2D()
+}
+
+func (g *Game) drawPlaying() {
+	run := g.run
+	rl.ClearBackground(rl.Black)
+	if g.renderer != nil {
+		drawTarget(g.renderer.world, rl.NewRectangle(0, 0, screenWidth, screenHeight))
+	}
 
 	// UI stays in screen coordinates, outside the world camera.
 	rl.DrawRectangle(20, 20, 250, 132, uiPanel)
@@ -240,7 +248,7 @@ func (g *Game) drawPlaying() {
 	rl.DrawText(fmt.Sprintf("HP %.0f / %.0f", run.player.Health.Current(), run.player.Health.Max()), 36, 88, 20, uiText)
 	rl.DrawText(fmt.Sprintf("Lv.%d  XP %.0f/%.0f", run.progress.Level, run.progress.XP, run.progress.Threshold()), 36, 112, 20, uiText)
 	button := endRunButton()
-	drawButton(button, rl.CheckCollisionPointRec(rl.GetMousePosition(), button.bounds))
+	drawButton(button, mouseOver(button.bounds))
 	rl.DrawRectangle(20, screenHeight-52, 550, 32, uiPanel)
 	rl.DrawText("WASD: move  Esc: pause  F3: collision", 32, screenHeight-46, 20, uiText)
 	if run.debugCollision {
@@ -254,8 +262,8 @@ func drawCollisionRect(rect collision.Rect, color rl.Color, zoom float32) {
 }
 
 func updateCameraCoordinates(camera *rl.Camera2D, player *entity.Player, world *map_maker.WorldMap) {
-	camera.Target.X = clampCameraAxis(player.Position.X+float32(player.Width)/2, float32(world.MapWidth()), screenWidth, camera.Zoom)
-	camera.Target.Y = clampCameraAxis(player.Position.Y+float32(player.Height)/2, float32(world.MapHeight()), screenHeight, camera.Zoom)
+	camera.Target.X = clampCameraAxis(player.Position.X+float32(player.Width)/2, float32(world.MapWidth()), worldWidth, camera.Zoom)
+	camera.Target.Y = clampCameraAxis(player.Position.Y+float32(player.Height)/2, float32(world.MapHeight()), worldHeight, camera.Zoom)
 }
 
 func clampCameraAxis(target, worldSize, viewportSize, zoom float32) float32 {

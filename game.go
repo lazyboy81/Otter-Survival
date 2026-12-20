@@ -26,6 +26,7 @@ type Game struct {
 	upgradeSelection int
 	pauseSelection   int
 	resumeState      GameState
+	renderer         *Renderer
 }
 
 func newGame(world *map_maker.WorldMap) *Game {

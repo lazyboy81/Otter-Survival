@@ -14,7 +14,7 @@ func (r *Run) ensureBoss(world *map_maker.WorldMap) {
 	if err != nil {
 		return
 	}
-	view := map_maker.ViewBounds(screenWidth, screenHeight, r.camera)
+	view := map_maker.ViewBounds(worldWidth, worldHeight, r.camera)
 	candidates := []rl.Vector2{{X: view.Right() + 48, Y: r.player.Position.Y}, {X: view.X - 96, Y: r.player.Position.Y}, {X: r.player.Position.X, Y: view.Bottom() + 48}, {X: r.player.Position.X, Y: view.Y - 96}}
 	for y := 0; y <= world.MapHeight()-preview.Height; y += world.TileHeight {
 		for x := 0; x <= world.MapWidth()-preview.Width; x += world.TileWidth {

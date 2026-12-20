@@ -9,9 +9,11 @@ import (
 )
 
 const (
-	screenWidth  = 1024
-	screenHeight = 768
-	ratio        = 4.0
+	screenWidth  = 1280
+	screenHeight = 720
+	worldWidth   = 320
+	worldHeight  = 180
+	ratio        = 1.0
 )
 
 func main() {
@@ -23,9 +25,10 @@ func main() {
 }
 
 func runGame() {
-	rl.SetConfigFlags(rl.FlagVsyncHint)
+	rl.SetConfigFlags(rl.FlagVsyncHint | rl.FlagWindowResizable)
 	rl.InitWindow(screenWidth, screenHeight, "Otter Survival")
 	defer rl.CloseWindow()
+	rl.SetWindowMinSize(640, 360)
 	// Escape belongs to the active screen; the window close button still exits.
 	rl.SetExitKey(rl.KeyNull)
 	rl.SetTargetFPS(60)
@@ -40,10 +43,11 @@ func runGame() {
 		return
 	}
 	game := newGame(world)
+	renderer := newRenderer()
+	defer renderer.Close()
+	game.renderer = renderer
 	for !game.quit && !rl.WindowShouldClose() {
 		game.Update(rl.GetFrameTime())
-		rl.BeginDrawing()
-		game.Draw()
-		rl.EndDrawing()
+		renderer.DrawFrame(game)
 	}
 }
