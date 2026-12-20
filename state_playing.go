@@ -3,10 +3,12 @@ package main
 import (
 	"fmt"
 	"math"
+	"math/rand"
 	"otter-survival/collision"
 	"otter-survival/combat"
 	"otter-survival/entity"
 	"otter-survival/map_maker"
+	"otter-survival/pickups"
 	"otter-survival/spawning"
 	"otter-survival/weapons"
 
@@ -28,6 +30,8 @@ type Run struct {
 	deadIDs        map[entity.EnemyID]bool
 	damageByWeapon map[combat.WeaponID]float32
 	kills          int
+	pickups        *pickups.System
+	xp             int
 	camera         rl.Camera2D
 	elapsed        float32
 	debugCollision bool
@@ -58,6 +62,7 @@ func newRun(world *map_maker.WorldMap) *Run {
 		areas:          &weapons.Areas{},
 		deadIDs:        make(map[entity.EnemyID]bool),
 		damageByWeapon: make(map[combat.WeaponID]float32),
+		pickups:        pickups.New(pickups.DefaultConfig(), rand.New(rand.NewSource(177))),
 		camera: rl.NewCamera2D(
 			rl.NewVector2(screenWidth/2, screenHeight/2),
 			player.Position, 0, ratio,
@@ -112,9 +117,14 @@ func (r *Run) Step(dt float32, direction rl.Vector2, world *map_maker.WorldMap) 
 	r.hits = r.projectiles.Update(dt, world.Collision, r.enemies.Enemies())
 	r.hits = append(r.hits, r.areas.Update(dt, r.weapons, r.player, r.enemies.Enemies(), r.attacks)...)
 	r.recordHits()
+	for _, death := range r.deaths {
+		r.pickups.Drop(uint64(death.EnemyID), death.Position, death.XP)
+	}
 	for _, enemy := range r.enemies.Enemies() {
 		r.player.ReceiveContact(enemy)
 	}
+	collected := r.pickups.Update(dt, r.player)
+	r.xp += collected.XP
 	r.enemies.RemoveDead()
 }
 
@@ -143,6 +153,15 @@ func (g *Game) drawPlaying() {
 		if tile.Name != "Foreground" {
 			tile.RenderBasedOnViewport(screenWidth, screenHeight, world.Width, world.Height, run.camera)
 		}
+	}
+	for _, item := range run.pickups.Items() {
+		color := uiAccent
+		radius := float32(2)
+		if item.Kind == pickups.Healing {
+			color = rl.Red
+			radius = 3
+		}
+		rl.DrawCircleV(item.Position, radius, color)
 	}
 	run.drawActorsAndProps(world)
 	for _, tile := range *world.RenderTiles {
@@ -181,7 +200,7 @@ func (g *Game) drawPlaying() {
 	rl.DrawText("TIDELINE RUINS", 36, 30, 20, uiMuted)
 	rl.DrawText(formatDuration(run.elapsed), 36, 56, 24, uiText)
 	rl.DrawText(fmt.Sprintf("HP %.0f / %.0f", run.player.Health.Current(), run.player.Health.Max()), 36, 88, 20, uiText)
-	rl.DrawText(fmt.Sprintf("Kills %d", run.kills), 36, 112, 20, uiText)
+	rl.DrawText(fmt.Sprintf("Kills %d  XP %d", run.kills, run.xp), 36, 112, 20, uiText)
 	button := endRunButton()
 	drawButton(button, rl.CheckCollisionPointRec(rl.GetMousePosition(), button.bounds))
 	rl.DrawRectangle(20, screenHeight-52, 550, 32, uiPanel)

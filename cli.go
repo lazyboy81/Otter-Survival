@@ -109,6 +109,8 @@ type simulationResult struct {
 	Health         float32                     `json:"health"`
 	Dead           bool                        `json:"dead"`
 	Kills          int                         `json:"kills"`
+	XP             int                         `json:"xp"`
+	Pickups        int                         `json:"pickups"`
 	Enemies        int                         `json:"enemies"`
 	Elapsed        float32                     `json:"elapsed"`
 	DamageByWeapon map[combat.WeaponID]float32 `json:"damage_by_weapon,omitempty"`
@@ -255,6 +257,7 @@ func simulate(result simulationResult, path string, start, targetPosition *point
 	}
 	result.Health, result.Dead = player.Health.Current(), !player.Health.Alive()
 	result.Kills, result.Enemies, result.Elapsed, result.DamageByWeapon = run.kills, run.enemies.Len(), run.elapsed, run.damageByWeapon
+	result.XP, result.Pickups = run.xp, len(run.pickups.Items())
 	if enemy != nil {
 		result.Health, result.Dead = enemy.Health.Current(), !enemy.Alive()
 	}
