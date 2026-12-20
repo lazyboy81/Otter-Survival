@@ -85,7 +85,14 @@ func (p *Player) ReceiveContact(enemy *Enemy) combat.Hit {
 	if !p.Health.Alive() || p.Invulnerable() || enemy == nil || !enemy.Alive() || !p.CombatBounds().Overlaps(enemy.CombatBounds()) {
 		return combat.Hit{}
 	}
-	hit := p.Health.Damage(combat.Attack{Base: enemy.Stats.ContactDamage, Multiplier: 1, Source: combat.Source{EnemyID: uint64(enemy.ID)}})
+	return p.ReceiveAttack(combat.Attack{Base: enemy.Stats.ContactDamage, Multiplier: 1, Source: combat.Source{EnemyID: uint64(enemy.ID)}})
+}
+
+func (p *Player) ReceiveAttack(attack combat.Attack) combat.Hit {
+	if !p.Health.Alive() || p.Invulnerable() {
+		return combat.Hit{}
+	}
+	hit := p.Health.Damage(attack)
 	if hit.Amount > 0 {
 		p.invulnerableFor = 0.5
 	}

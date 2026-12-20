@@ -41,6 +41,7 @@ type Run struct {
 	won            bool
 	boss           *entity.Enemy
 	bossSpawned    bool
+	bossBrain      *entity.BossController
 	camera         rl.Camera2D
 	elapsed        float32
 	debugCollision bool
@@ -112,7 +113,7 @@ func (g *Game) updatePlaying(dt float32) {
 func (r *Run) Step(dt float32, direction rl.Vector2, world *map_maker.WorldMap) {
 	r.deaths = r.deaths[:0]
 	r.hits = nil
-	if !r.player.Health.Alive() || r.progress.Pending > 0 || dt < 0 || math.IsNaN(float64(dt)) || math.IsInf(float64(dt), 0) {
+	if !r.player.Health.Alive() || r.won || r.progress.Pending > 0 || dt < 0 || math.IsNaN(float64(dt)) || math.IsInf(float64(dt), 0) {
 		return
 	}
 	r.elapsed += dt
@@ -124,6 +125,9 @@ func (r *Run) Step(dt float32, direction rl.Vector2, world *map_maker.WorldMap) 
 	// New spawns do not move until the next frame, preserving offscreen placement.
 	r.director.Update(dt, r.elapsed, map_maker.ViewBounds(screenWidth, screenHeight, r.camera), world.Collision, r.enemies)
 	r.ensureBoss(world)
+	if r.bossBrain != nil {
+		r.bossBrain.Update(dt, world.Collision)
+	}
 	r.attacks = r.weapons.Update(dt, r.player, r.enemies.Enemies())
 	for _, attack := range r.attacks {
 		r.projectiles.Spawn(attack)
@@ -131,6 +135,9 @@ func (r *Run) Step(dt float32, direction rl.Vector2, world *map_maker.WorldMap) 
 	r.hits = r.projectiles.Update(dt, world.Collision, r.enemies.Enemies())
 	r.hits = append(r.hits, r.areas.Update(dt, r.weapons, r.player, r.enemies.Enemies(), r.attacks)...)
 	r.recordHits()
+	if r.bossBrain != nil {
+		r.bossBrain.ApplyChargeContact()
+	}
 	for _, death := range r.deaths {
 		r.pickups.Drop(uint64(death.EnemyID), death.Position, death.XP)
 	}
@@ -138,6 +145,12 @@ func (r *Run) Step(dt float32, direction rl.Vector2, world *map_maker.WorldMap) 
 		r.player.ReceiveContact(enemy)
 	}
 	collected := r.pickups.Update(dt, r.player)
+	if r.bossBrain != nil {
+		r.bossBrain.ObserveDeath()
+		if !r.boss.Alive() {
+			r.won = r.player.Health.Alive()
+		}
+	}
 	r.progress.Add(float64(collected.XP) * r.passives.Stats().XP)
 	r.xp = r.progress.Total
 	r.enemies.RemoveDead()
@@ -177,6 +190,13 @@ func (g *Game) drawPlaying() {
 			radius = 3
 		}
 		rl.DrawCircleV(item.Position, radius, color)
+	}
+	if run.bossBrain != nil && run.bossBrain.State == entity.BossTelegraph {
+		body := run.boss.CombatBounds()
+		origin := rl.Vector2{X: body.X, Y: body.Y}
+		end := origin.Add(run.bossBrain.Direction.Scale(run.bossBrain.Config.ChargeSpeed * run.bossBrain.Config.ChargeFor))
+		rl.DrawLineEx(origin, end, 4, rl.Color{R: 255, G: 80, B: 60, A: 180})
+		rl.DrawCircleLines(int32(body.X), int32(body.Y), body.Radius+4, rl.Red)
 	}
 	run.drawActorsAndProps(world)
 	for _, tile := range *world.RenderTiles {

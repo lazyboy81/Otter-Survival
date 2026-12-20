@@ -41,6 +41,7 @@ func (r *Run) ensureBoss(world *map_maker.WorldMap) {
 			continue
 		}
 		r.boss, r.bossSpawned = boss, true
+		r.bossBrain = entity.NewBossController(boss)
 		return
 	}
 }
