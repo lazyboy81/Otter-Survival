@@ -11,6 +11,7 @@ import (
 	"otter-survival/combat"
 	"otter-survival/entity"
 	"otter-survival/map_maker"
+	"otter-survival/weapons"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -222,6 +223,7 @@ func verifyTraversal(world *map_maker.WorldMap, seed int64, steps int) error {
 		// Geometry stress tests keep actors alive; contact behavior has its own tests.
 		run.player.Health = combat.NewHealth(1e9)
 		run.director.SetCapLimit(4)
+		run.weapons = weapons.EmptyLoadout()
 		preferred := run.player.SpriteBounds()
 		preferred.X, preferred.Y = origin.X, origin.Y
 		spawn, ok := world.FindSpawn(preferred, run.player.Collider)

@@ -20,6 +20,8 @@ type Run struct {
 	director       *spawning.Director
 	weapons        *weapons.Loadout
 	attacks        []weapons.Attack
+	projectiles    *weapons.Projectiles
+	hits           []weapons.HitEvent
 	camera         rl.Camera2D
 	elapsed        float32
 	debugCollision bool
@@ -41,11 +43,12 @@ func newRun(world *map_maker.WorldMap) *Run {
 		return nil
 	}
 	run := &Run{
-		player:   player,
-		enemies:  entity.NewEnemyManager(player),
-		spawner:  director.Spawner,
-		director: director,
-		weapons:  weapons.NewLoadout(),
+		player:      player,
+		enemies:     entity.NewEnemyManager(player),
+		spawner:     director.Spawner,
+		director:    director,
+		weapons:     weapons.NewLoadout(),
+		projectiles: &weapons.Projectiles{},
 		camera: rl.NewCamera2D(
 			rl.NewVector2(screenWidth/2, screenHeight/2),
 			player.Position, 0, ratio,
@@ -91,6 +94,10 @@ func (r *Run) Step(dt float32, direction rl.Vector2, world *map_maker.WorldMap) 
 	r.director.Update(dt, r.elapsed, map_maker.ViewBounds(screenWidth, screenHeight, r.camera), world.Collision, r.enemies)
 	r.enemies.Update(dt, world.Collision)
 	r.attacks = r.weapons.Update(dt, r.player, r.enemies.Enemies())
+	for _, attack := range r.attacks {
+		r.projectiles.Spawn(attack)
+	}
+	r.hits = r.projectiles.Update(dt, world.Collision, r.enemies.Enemies())
 	for _, enemy := range r.enemies.Enemies() {
 		r.player.ReceiveContact(enemy)
 	}
@@ -130,6 +137,7 @@ func (g *Game) drawPlaying() {
 		}
 	}
 	if run.debugCollision {
+		// Debug geometry is drawn after gameplay objects.
 		drawCollisionRect(world.Collision.Bounds, rl.Gold, run.camera.Zoom)
 		for _, solid := range world.Collision.Solids {
 			drawCollisionRect(solid, rl.Red, run.camera.Zoom)
@@ -142,6 +150,9 @@ func (g *Game) drawPlaying() {
 				drawCollisionRect(enemy.CollisionBounds(), rl.Lime, run.camera.Zoom)
 			}
 		}
+	}
+	for _, projectile := range run.projectiles.Items() {
+		rl.DrawCircleV(projectile.Position, projectile.Radius, uiText)
 	}
 	rl.EndMode2D()
 

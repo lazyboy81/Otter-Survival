@@ -66,10 +66,12 @@ type Loadout struct {
 }
 
 func NewLoadout() *Loadout {
-	loadout := &Loadout{Modifiers: DefaultModifiers()}
+	loadout := EmptyLoadout()
 	loadout.Equip(combat.PebbleLauncher)
 	return loadout
 }
+
+func EmptyLoadout() *Loadout { return &Loadout{Modifiers: DefaultModifiers()} }
 
 func (l *Loadout) Equip(id combat.WeaponID) bool {
 	if _, ok := DefinitionFor(id); !ok || l.Runtime(id) != nil {
