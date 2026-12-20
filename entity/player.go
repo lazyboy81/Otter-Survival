@@ -23,11 +23,12 @@ const (
 
 type Player struct {
 	Entity
-	Health    combat.Health
-	animation animation
-	direction direction
-	isMoving  bool
-	Frames    rl.Rectangle
+	Health          combat.Health
+	invulnerableFor float32
+	animation       animation
+	direction       direction
+	isMoving        bool
+	Frames          rl.Rectangle
 }
 
 func NewPlayer(x, y float32, pt PlayerType) *Player {
@@ -69,5 +70,22 @@ func (p *Player) SourceFrame() rl.Rectangle {
 }
 
 func (p *Player) Render() {
-	rl.DrawTextureRec(assets.GTextures["player"], p.SourceFrame(), p.PixelPosition(), rl.White)
+	tint := rl.White
+	if p.Invulnerable() {
+		tint = rl.Color{R: 255, G: 150, B: 150, A: 255}
+	}
+	rl.DrawTextureRec(assets.GTextures["player"], p.SourceFrame(), p.PixelPosition(), tint)
+}
+
+func (p *Player) Invulnerable() bool             { return p.invulnerableFor > 0 }
+func (p *Player) TickInvulnerability(dt float32) { p.invulnerableFor = max(0, p.invulnerableFor-dt) }
+func (p *Player) ReceiveContact(enemy *Enemy) combat.Hit {
+	if !p.Health.Alive() || p.Invulnerable() || enemy == nil || !enemy.Alive() || !p.CombatBounds().Overlaps(enemy.CombatBounds()) {
+		return combat.Hit{}
+	}
+	hit := p.Health.Damage(combat.Attack{Base: enemy.Stats.ContactDamage, Multiplier: 1, Source: combat.Source{EnemyID: uint64(enemy.ID)}})
+	if hit.Amount > 0 {
+		p.invulnerableFor = 0.5
+	}
+	return hit
 }

@@ -102,6 +102,9 @@ type simulationResult struct {
 	Passed      bool               `json:"passed"`
 	Actor       string             `json:"actor"`
 	Steps       int                `json:"steps"`
+	StepsRun    int                `json:"steps_run"`
+	Health      float32            `json:"health"`
+	Dead        bool               `json:"dead"`
 	DT          float32            `json:"dt"`
 	Start       point              `json:"start"`
 	Position    point              `json:"position"`
@@ -214,6 +217,9 @@ func simulate(result simulationResult, path string, start, targetPosition *point
 		current = &enemy.Entity
 	}
 	for i := 0; i < result.Steps; i++ {
+		if enemy == nil && !player.Health.Alive() {
+			break
+		}
 		if enemy == nil {
 			run.Step(result.DT, direction, world)
 			result.SourceFrame = player.SourceFrame()
@@ -223,9 +229,14 @@ func simulate(result simulationResult, path string, start, targetPosition *point
 			result.SourceFrame = enemy.SourceFrame()
 		}
 		result.Position = point{current.Position.X, current.Position.Y}
+		result.StepsRun = i + 1
 		if !world.Collision.CanPlace(current.SpriteBounds(), current.Collider) {
 			return result, fmt.Errorf("invalid %s placement at step %d", result.Actor, i)
 		}
+	}
+	result.Health, result.Dead = player.Health.Current(), !player.Health.Alive()
+	if enemy != nil {
+		result.Health, result.Dead = enemy.Health.Current(), !enemy.Alive()
 	}
 	return result, nil
 }

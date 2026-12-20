@@ -5,6 +5,7 @@ import rl "github.com/gen2brain/raylib-go/raylib"
 type finishScreen struct {
 	selected int
 	duration float32
+	defeated bool
 }
 
 func (f *finishScreen) Update(g *Game) {
@@ -21,7 +22,11 @@ func (f *finishScreen) Update(g *Game) {
 }
 
 func (f *finishScreen) Draw() {
-	drawScreenFrame("RUN FINISHED", "Time in the ruins: "+formatDuration(f.duration))
+	title := "RUN FINISHED"
+	if f.defeated {
+		title = "DEFEAT"
+	}
+	drawScreenFrame(title, "Time in the ruins: "+formatDuration(f.duration))
 	drawMenu(screenButtons("Restart", "Main Menu"), f.selected)
 	drawCenteredText("Every run is a fresh start.", 510, 20, uiMuted)
 	drawMenuHelp()

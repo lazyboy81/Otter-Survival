@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"math"
 	"math/rand"
 	"otter-survival/collision"
@@ -67,19 +68,26 @@ func (g *Game) updatePlaying(dt float32) {
 		run.debugCollision = !run.debugCollision
 	}
 	run.Step(dt, movementInput(), g.world)
+	if !run.player.Health.Alive() {
+		g.transition(StateFinish)
+	}
 }
 
 // Step is shared by the live game and headless simulation; it never polls input.
 func (r *Run) Step(dt float32, direction rl.Vector2, world *map_maker.WorldMap) {
-	if dt < 0 || math.IsNaN(float64(dt)) || math.IsInf(float64(dt), 0) {
+	if !r.player.Health.Alive() || dt < 0 || math.IsNaN(float64(dt)) || math.IsInf(float64(dt), 0) {
 		return
 	}
 	r.elapsed += dt
+	r.player.TickInvulnerability(dt)
 	r.player.Update(dt, direction, world.Collision)
 	updateCameraCoordinates(&r.camera, r.player, world)
 	r.enemies.RemoveDead()
 	r.spawner.Update(dt, entity.Larvae, map_maker.ViewBounds(screenWidth, screenHeight, r.camera), world.Collision, r.enemies)
 	r.enemies.Update(dt, world.Collision)
+	for _, enemy := range r.enemies.Enemies() {
+		r.player.ReceiveContact(enemy)
+	}
 	r.enemies.RemoveDead()
 }
 
@@ -132,9 +140,10 @@ func (g *Game) drawPlaying() {
 	rl.EndMode2D()
 
 	// UI stays in screen coordinates, outside the world camera.
-	rl.DrawRectangle(20, 20, 250, 76, uiPanel)
+	rl.DrawRectangle(20, 20, 250, 104, uiPanel)
 	rl.DrawText("TIDELINE RUINS", 36, 30, 20, uiMuted)
 	rl.DrawText(formatDuration(run.elapsed), 36, 56, 24, uiText)
+	rl.DrawText(fmt.Sprintf("HP %.0f / %.0f", run.player.Health.Current(), run.player.Health.Max()), 36, 88, 20, uiText)
 	button := endRunButton()
 	drawButton(button, rl.CheckCollisionPointRec(rl.GetMousePosition(), button.bounds))
 	rl.DrawRectangle(20, screenHeight-52, 550, 32, uiPanel)

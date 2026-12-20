@@ -44,6 +44,9 @@ func (g *Game) transition(next GameState) bool {
 		g.run = run
 	case StateFinish:
 		g.finish = finishScreen{duration: g.run.elapsed}
+		if !g.run.player.Health.Alive() {
+			g.finish.defeated = true
+		}
 		g.run = nil
 	case StateMenu:
 		g.menu = menuScreen{}
