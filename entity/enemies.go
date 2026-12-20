@@ -79,6 +79,9 @@ func (e *Enemy) Render() {
 		return
 	}
 	rl.DrawTextureRec(assets.GTextures["enemy"], e.SourceFrame(), e.PixelPosition(), rl.White)
+	position := e.PixelPosition()
+	rl.DrawRectangleRec(rl.NewRectangle(position.X+4, position.Y+float32(e.Height)+1, 16, 2), rl.DarkGray)
+	rl.DrawRectangleRec(rl.NewRectangle(position.X+4, position.Y+float32(e.Height)+1, 16*e.Health.Current()/e.Health.Max(), 2), rl.Lime)
 }
 
 func (e *Enemy) Alive() bool { return e.Health.Alive() }

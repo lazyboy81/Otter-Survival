@@ -102,20 +102,24 @@ type point struct {
 }
 
 type simulationResult struct {
-	Passed      bool               `json:"passed"`
-	Actor       string             `json:"actor"`
-	Steps       int                `json:"steps"`
-	StepsRun    int                `json:"steps_run"`
-	Health      float32            `json:"health"`
-	Dead        bool               `json:"dead"`
-	DT          float32            `json:"dt"`
-	Start       point              `json:"start"`
-	Position    point              `json:"position"`
-	SourceFrame rl.Rectangle       `json:"source_frame"`
-	EnemyType   string             `json:"enemy_type,omitempty"`
-	EnemyID     entity.EnemyID     `json:"enemy_id,omitempty"`
-	EnemyStats  *entity.EnemyStats `json:"enemy_stats,omitempty"`
-	Error       string             `json:"error,omitempty"`
+	Passed         bool                        `json:"passed"`
+	Actor          string                      `json:"actor"`
+	Steps          int                         `json:"steps"`
+	StepsRun       int                         `json:"steps_run"`
+	Health         float32                     `json:"health"`
+	Dead           bool                        `json:"dead"`
+	Kills          int                         `json:"kills"`
+	Enemies        int                         `json:"enemies"`
+	Elapsed        float32                     `json:"elapsed"`
+	DamageByWeapon map[combat.WeaponID]float32 `json:"damage_by_weapon,omitempty"`
+	DT             float32                     `json:"dt"`
+	Start          point                       `json:"start"`
+	Position       point                       `json:"position"`
+	SourceFrame    rl.Rectangle                `json:"source_frame"`
+	EnemyType      string                      `json:"enemy_type,omitempty"`
+	EnemyID        entity.EnemyID              `json:"enemy_id,omitempty"`
+	EnemyStats     *entity.EnemyStats          `json:"enemy_stats,omitempty"`
+	Error          string                      `json:"error,omitempty"`
 }
 
 func simulateCommand(args []string, out, errOut io.Writer) int {
@@ -250,6 +254,7 @@ func simulate(result simulationResult, path string, start, targetPosition *point
 		}
 	}
 	result.Health, result.Dead = player.Health.Current(), !player.Health.Alive()
+	result.Kills, result.Enemies, result.Elapsed, result.DamageByWeapon = run.kills, run.enemies.Len(), run.elapsed, run.damageByWeapon
 	if enemy != nil {
 		result.Health, result.Dead = enemy.Health.Current(), !enemy.Alive()
 	}

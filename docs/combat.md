@@ -11,3 +11,11 @@ Learn/look up: Go composition, encapsulating invariants with methods, circle int
 Each accepted contact hit starts one global 0.5-second player cooldown. All enemies share this gate; changing source enemy cannot bypass it. Cooldown advances once per active Run.Step. Initial contact damages immediately. Player.Invulnerable exposes feedback state, and rendering tints the player during that window. HUD displays current HP. Death freezes the run and the application opens Finish with a defeat result; restarting creates full HP and no cooldown.
 
 Learn/look up: invulnerability frames, shared versus per-attacker cooldowns, update ordering and death hooks. CLI simulation now includes health, dead status and actual steps run, and stops advancing a dead player.
+
+## Combat integration (ONE-176)
+
+Active steps update movement/camera, existing enemy steering, offscreen spawning, automatic attacks, swept projectiles and area weapons. Damage/deaths are recorded before contact damage; only surviving enemies can hurt the player. Dead entries are removed after the damage pass. Newly spawned enemies first move next frame, so placement remains offscreen even after a long frame.
+
+Each lethal event yields a unique DeathRecord snapshot with enemy ID, position, XP, weapon and active time. A run-owned ID set prevents duplicate death rewards; the per-frame list clears even on subsequent calls to a dead run. Actual damage aggregates by weapon, and kills/HP are exposed in HUD/CLI. Enemy health bars remain visible. Player death freezes all subsequent combat/timers. Restart replaces all runtime state.
+
+Learn/look up: ordered simulation stages, deferred removal, event snapshots and idempotent consumption. `run_combat_test.go` exercises all three weapons, unique deaths and same-frame kill-before-contact behavior. `simulate --weapon all --json` exposes the sandbox headlessly.

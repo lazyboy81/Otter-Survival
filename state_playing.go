@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"otter-survival/collision"
+	"otter-survival/combat"
 	"otter-survival/entity"
 	"otter-survival/map_maker"
 	"otter-survival/spawning"
@@ -23,6 +24,10 @@ type Run struct {
 	projectiles    *weapons.Projectiles
 	areas          *weapons.Areas
 	hits           []weapons.HitEvent
+	deaths         []DeathRecord
+	deadIDs        map[entity.EnemyID]bool
+	damageByWeapon map[combat.WeaponID]float32
+	kills          int
 	camera         rl.Camera2D
 	elapsed        float32
 	debugCollision bool
@@ -44,13 +49,15 @@ func newRun(world *map_maker.WorldMap) *Run {
 		return nil
 	}
 	run := &Run{
-		player:      player,
-		enemies:     entity.NewEnemyManager(player),
-		spawner:     director.Spawner,
-		director:    director,
-		weapons:     weapons.NewLoadout(),
-		projectiles: &weapons.Projectiles{},
-		areas:       &weapons.Areas{},
+		player:         player,
+		enemies:        entity.NewEnemyManager(player),
+		spawner:        director.Spawner,
+		director:       director,
+		weapons:        weapons.NewLoadout(),
+		projectiles:    &weapons.Projectiles{},
+		areas:          &weapons.Areas{},
+		deadIDs:        make(map[entity.EnemyID]bool),
+		damageByWeapon: make(map[combat.WeaponID]float32),
 		camera: rl.NewCamera2D(
 			rl.NewVector2(screenWidth/2, screenHeight/2),
 			player.Position, 0, ratio,
@@ -85,6 +92,8 @@ func (g *Game) updatePlaying(dt float32) {
 
 // Step is shared by the live game and headless simulation; it never polls input.
 func (r *Run) Step(dt float32, direction rl.Vector2, world *map_maker.WorldMap) {
+	r.deaths = r.deaths[:0]
+	r.hits = nil
 	if !r.player.Health.Alive() || dt < 0 || math.IsNaN(float64(dt)) || math.IsInf(float64(dt), 0) {
 		return
 	}
@@ -93,14 +102,16 @@ func (r *Run) Step(dt float32, direction rl.Vector2, world *map_maker.WorldMap) 
 	r.player.Update(dt, direction, world.Collision)
 	updateCameraCoordinates(&r.camera, r.player, world)
 	r.enemies.RemoveDead()
-	r.director.Update(dt, r.elapsed, map_maker.ViewBounds(screenWidth, screenHeight, r.camera), world.Collision, r.enemies)
 	r.enemies.Update(dt, world.Collision)
+	// New spawns do not move until the next frame, preserving offscreen placement.
+	r.director.Update(dt, r.elapsed, map_maker.ViewBounds(screenWidth, screenHeight, r.camera), world.Collision, r.enemies)
 	r.attacks = r.weapons.Update(dt, r.player, r.enemies.Enemies())
 	for _, attack := range r.attacks {
 		r.projectiles.Spawn(attack)
 	}
 	r.hits = r.projectiles.Update(dt, world.Collision, r.enemies.Enemies())
 	r.hits = append(r.hits, r.areas.Update(dt, r.weapons, r.player, r.enemies.Enemies(), r.attacks)...)
+	r.recordHits()
 	for _, enemy := range r.enemies.Enemies() {
 		r.player.ReceiveContact(enemy)
 	}
@@ -166,10 +177,11 @@ func (g *Game) drawPlaying() {
 	rl.EndMode2D()
 
 	// UI stays in screen coordinates, outside the world camera.
-	rl.DrawRectangle(20, 20, 250, 104, uiPanel)
+	rl.DrawRectangle(20, 20, 250, 132, uiPanel)
 	rl.DrawText("TIDELINE RUINS", 36, 30, 20, uiMuted)
 	rl.DrawText(formatDuration(run.elapsed), 36, 56, 24, uiText)
 	rl.DrawText(fmt.Sprintf("HP %.0f / %.0f", run.player.Health.Current(), run.player.Health.Max()), 36, 88, 20, uiText)
+	rl.DrawText(fmt.Sprintf("Kills %d", run.kills), 36, 112, 20, uiText)
 	button := endRunButton()
 	drawButton(button, rl.CheckCollisionPointRec(rl.GetMousePosition(), button.bounds))
 	rl.DrawRectangle(20, screenHeight-52, 550, 32, uiPanel)
