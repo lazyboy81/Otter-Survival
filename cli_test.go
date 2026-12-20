@@ -95,7 +95,7 @@ func TestSimulateUsesGameMovement(t *testing.T) {
 		if err := json.Unmarshal(callCLI(t, 0, args...), &result); err != nil {
 			t.Fatal(err)
 		}
-		if !result.Passed || result.Position != (point{X: 62, Y: 40}) {
+		if !result.Passed || (actor == "player" && result.Position != (point{X: 62, Y: 40})) || (actor == "enemy" && result.Position.X > 62.001) {
 			t.Fatalf("%s must stop with foot box at the authored wall: %+v", actor, result)
 		}
 	}

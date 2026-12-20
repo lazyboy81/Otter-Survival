@@ -2,6 +2,7 @@ package entity
 
 import (
 	"fmt"
+	"math"
 	"otter-survival/assets"
 	"otter-survival/collision"
 	"otter-survival/combat"
@@ -11,14 +12,17 @@ import (
 
 type Enemy struct {
 	Entity
-	ID        EnemyID
-	Kind      EnemyType
-	Stats     EnemyStats
-	Health    combat.Health
-	animation animation
-	direction direction
-	Frames    rl.Rectangle
-	player    *Player
+	ID              EnemyID
+	Kind            EnemyType
+	Stats           EnemyStats
+	Health          combat.Health
+	animation       animation
+	direction       direction
+	Frames          rl.Rectangle
+	player          *Player
+	lastSteering    rl.Vector2
+	detouring       bool
+	detourDirection rl.Vector2
 }
 
 func NewEnemy(x, y float32, kind EnemyType, player *Player) (*Enemy, error) {
@@ -46,23 +50,24 @@ func NewEnemy(x, y float32, kind EnemyType, player *Player) (*Enemy, error) {
 }
 
 func (e *Enemy) Update(dt float32, world collision.World) {
-	if !e.Alive() {
+	e.updateWithNeighbors(dt, world, nil)
+}
+
+func (e *Enemy) updateWithNeighbors(dt float32, world collision.World, neighbors []neighbor) {
+	if !e.Alive() || !e.player.Health.Alive() || dt <= 0 || math.IsNaN(float64(dt)) || math.IsInf(float64(dt), 0) {
 		return
 	}
-	moving := e.player.Position.Distance(e.Position) > playerSize
-	if moving {
-		dir := rl.Vector2Subtract(e.player.Position, e.Position)
-		accelerate := rl.Vector2Scale(rl.Vector2Normalize(dir), e.Stats.Speed*dt)
-
-		if accelerate.X < 0 {
-			e.direction = left
-		} else {
-			e.direction = right
-		}
-
-		e.Move(accelerate.X, accelerate.Y, world)
+	direction, remaining := e.steering(world, neighbors)
+	distance := min(e.Stats.Speed*dt, remaining)
+	before := e.Position
+	e.Move(direction.X*distance, direction.Y*distance, world)
+	e.lastSteering = direction
+	if direction.X < -0.01 {
+		e.direction = left
+	} else if direction.X > 0.01 {
+		e.direction = right
 	}
-	e.Frames.X = e.animation.update(dt, moving)
+	e.Frames.X = e.animation.update(dt, before != e.Position)
 }
 
 func (e *Enemy) SourceFrame() rl.Rectangle {

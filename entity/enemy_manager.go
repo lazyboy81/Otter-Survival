@@ -35,8 +35,14 @@ func (m *EnemyManager) Spawn(kind EnemyType, position rl.Vector2, world collisio
 }
 
 func (m *EnemyManager) Update(dt float32, world collision.World) {
+	neighbors := make([]neighbor, 0, len(m.enemies))
 	for _, enemy := range m.enemies {
-		enemy.Update(dt, world)
+		if enemy.Alive() {
+			neighbors = append(neighbors, neighbor{id: enemy.ID, body: enemy.CombatBounds()})
+		}
+	}
+	for _, enemy := range m.enemies {
+		enemy.updateWithNeighbors(dt, world, neighbors)
 	}
 }
 

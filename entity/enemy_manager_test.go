@@ -82,11 +82,8 @@ func TestEnemyManagerLifecycle(t *testing.T) {
 	}
 	manager.Update(1, world)
 	for i, enemy := range spawned {
-		wantX := float32(100)
-		if enemy.Alive() {
-			wantX += enemy.Stats.Speed
-		}
-		if enemy.Position.X != wantX {
+		moved := enemy.Position.Distance(rl.Vector2{X: 100, Y: 100})
+		if (!enemy.Alive() && moved != 0) || (enemy.Alive() && (moved <= 0 || moved > enemy.Stats.Speed+0.001)) {
 			t.Fatalf("enemy %d must update once if alive, never if dead: %+v", i, enemy.Position)
 		}
 	}
