@@ -17,3 +17,9 @@ Learn/look up: segment-circle quadratics, slab intersection for AABBs, Minkowski
 Shells orbit continuously using polar coordinates. Each enemy has one shared shell hit cooldown, so multiple shells cannot damage it repeatedly in one frame. Per-runtime configuration exposes count, angular speed, radius and damage. Pulse events apply one radius query to all living enemies and produce a brief ring; each cast hits each eligible enemy at most once. Area modifiers use the same effective-stat layer. All damage retains its weapon source.
 
 For a headless sandbox, use `go run . simulate --actor player --weapon all --steps 3600 --json`; `--weapon` also accepts comma-separated `pebble_launcher,orbiting_shells,river_pulse` to isolate combinations. Normal runs still begin with Pebble only, until acquisition is added. Learn/look up: polar coordinates, per-target cooldown maps, AoE queries and data-driven geometry. Tests cover orbit hits/cooldowns, changing orbital attributes and pulse membership.
+
+## Acquisition and five-level paths (ONE-178)
+
+Loadout.Upgrade acquires an unowned weapon at level one or advances an owned one by exactly one level, capped at five. DefinitionAt is the single predefined table: Pebble gains damage, multishot, speed, range and piercing; Shells gain damage, count, radius and angular speed; Pulse gains damage, radius and shorter cooldown. Multishot emits a small symmetric fan. Upgrading preserves fractional cooldown progress instead of resetting a ready/free attack.
+
+Normal runs start with only Pebble. The eligible-choice issue connects acquisition/upgrades to XP choices. Learn/look up: data-driven upgrade paths, rank validation, base/effective state and preserving timer progress. `go test ./weapons` covers acquisition, all levels, caps, count and piercing.

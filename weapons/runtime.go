@@ -16,7 +16,7 @@ type Definition struct {
 	OrbitSpeed                     float32
 }
 
-func DefinitionFor(id combat.WeaponID) (Definition, bool) {
+func baseDefinitionFor(id combat.WeaponID) (Definition, bool) {
 	switch id {
 	case combat.PebbleLauncher:
 		return Definition{ID: id, Damage: 8, Cooldown: 0.8, Range: 160, Speed: 180, Count: 1}, true
@@ -29,6 +29,35 @@ func DefinitionFor(id combat.WeaponID) (Definition, bool) {
 }
 
 type Modifiers struct{ Damage, AttackSpeed, Range, ProjectileSpeed float32 }
+
+func DefinitionFor(id combat.WeaponID) (Definition, bool) { return DefinitionAt(id, 1) }
+func DefinitionAt(id combat.WeaponID, level int) (Definition, bool) {
+	base, ok := baseDefinitionFor(id)
+	if !ok || level < 1 || level > 5 {
+		return Definition{}, false
+	}
+	i := level - 1
+	switch id {
+	case combat.PebbleLauncher:
+		base.Damage = [5]float32{8, 10, 12, 15, 18}[i]
+		base.Cooldown = [5]float32{0.8, 0.75, 0.7, 0.65, 0.6}[i]
+		base.Count = [5]int{1, 1, 2, 2, 3}[i]
+		base.Pierce = [5]int{0, 1, 1, 2, 3}[i]
+		base.Speed = [5]float32{180, 190, 200, 210, 220}[i]
+		base.Range = [5]float32{160, 170, 180, 190, 200}[i]
+	case combat.OrbitingShells:
+		base.Damage = [5]float32{6, 7, 8, 10, 12}[i]
+		base.Count = [5]int{2, 2, 3, 3, 4}[i]
+		base.OrbitSpeed = [5]float32{2, 2.2, 2.4, 2.7, 3}[i]
+		base.Range = [5]float32{32, 34, 36, 38, 40}[i]
+		base.Cooldown = [5]float32{0.4, 0.4, 0.35, 0.35, 0.3}[i]
+	case combat.RiverPulse:
+		base.Damage = [5]float32{12, 16, 20, 25, 32}[i]
+		base.Range = [5]float32{64, 72, 80, 88, 96}[i]
+		base.Cooldown = [5]float32{3, 2.8, 2.6, 2.4, 2.2}[i]
+	}
+	return base, true
+}
 
 func DefaultModifiers() Modifiers {
 	return Modifiers{Damage: 1, AttackSpeed: 1, Range: 1, ProjectileSpeed: 1}
@@ -96,6 +125,23 @@ func (l *Loadout) Runtime(id combat.WeaponID) *Runtime {
 
 func (l *Loadout) Slots() []*Runtime { return l.slots }
 
+func (l *Loadout) Upgrade(id combat.WeaponID) bool {
+	slot := l.Runtime(id)
+	if slot == nil {
+		return l.Equip(id)
+	}
+	definition, ok := DefinitionAt(id, slot.Level+1)
+	if !ok {
+		return false
+	}
+	if slot.Config.Cooldown > 0 {
+		slot.Remaining *= definition.Cooldown / slot.Config.Cooldown
+	}
+	slot.Level++
+	slot.Config = definition
+	return true
+}
+
 func Nearest(origin rl.Vector2, radius float32, enemies []*entity.Enemy) *entity.Enemy {
 	var best *entity.Enemy
 	bestDistance := radius * radius
@@ -140,7 +186,16 @@ func (l *Loadout) Update(dt float32, player *entity.Player, enemies []*entity.En
 		if direction.X == 0 && direction.Y == 0 {
 			direction.X = 1
 		}
-		attacks = append(attacks, Attack{Weapon: slot.ID, Origin: origin, Direction: direction, Target: target.ID, Damage: effective.Damage, Range: effective.Range, Speed: effective.Speed, Pierce: effective.Pierce})
+		count := 1
+		if slot.ID == combat.PebbleLauncher {
+			count = max(1, effective.Count)
+		}
+		for i := 0; i < count; i++ {
+			angle := (float64(i) - float64(count-1)/2) * 0.12
+			sin, cos := math.Sincos(angle)
+			aim := rl.Vector2{X: direction.X*float32(cos) - direction.Y*float32(sin), Y: direction.X*float32(sin) + direction.Y*float32(cos)}
+			attacks = append(attacks, Attack{Weapon: slot.ID, Origin: origin, Direction: aim, Target: target.ID, Damage: effective.Damage, Range: effective.Range, Speed: effective.Speed, Pierce: effective.Pierce})
+		}
 		slot.Remaining = max(float32(0.04)*positive(l.Modifiers.AttackSpeed), base.Cooldown)
 	}
 	return attacks
