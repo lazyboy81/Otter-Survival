@@ -60,7 +60,7 @@ func (g *Game) transition(next GameState) bool {
 		}
 		g.run = run
 	case StateFinish, StateVictory, StateDefeat:
-		g.finish = finishScreen{duration: g.run.elapsed}
+		g.finish = finishScreen{duration: g.run.elapsed, stats: g.run.snapshot()}
 		g.finish.victory = next == StateVictory
 		if !g.run.player.Health.Alive() {
 			g.finish.defeated = true

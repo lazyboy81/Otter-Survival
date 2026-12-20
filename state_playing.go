@@ -31,6 +31,8 @@ type Run struct {
 	deadIDs        map[entity.EnemyID]bool
 	damageByWeapon map[combat.WeaponID]float32
 	kills          int
+	damageTaken    float32
+	healing        float32
 	pickups        *pickups.System
 	xp             float64
 	passives       progression.Passives
@@ -136,15 +138,16 @@ func (r *Run) Step(dt float32, direction rl.Vector2, world *map_maker.WorldMap) 
 	r.hits = append(r.hits, r.areas.Update(dt, r.weapons, r.player, r.enemies.Enemies(), r.attacks)...)
 	r.recordHits()
 	if r.bossBrain != nil {
-		r.bossBrain.ApplyChargeContact()
+		r.damageTaken += r.bossBrain.ApplyChargeContact().Amount
 	}
 	for _, death := range r.deaths {
 		r.pickups.Drop(uint64(death.EnemyID), death.Position, death.XP)
 	}
 	for _, enemy := range r.enemies.Enemies() {
-		r.player.ReceiveContact(enemy)
+		r.damageTaken += r.player.ReceiveContact(enemy).Amount
 	}
 	collected := r.pickups.Update(dt, r.player)
+	r.healing += collected.Healing
 	if r.bossBrain != nil {
 		r.bossBrain.ObserveDeath()
 		if !r.boss.Alive() {

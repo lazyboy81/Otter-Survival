@@ -108,6 +108,8 @@ type simulationResult struct {
 	StepsRun       int                         `json:"steps_run"`
 	Health         float32                     `json:"health"`
 	Dead           bool                        `json:"dead"`
+	Victory        bool                        `json:"victory"`
+	Statistics     RunStatistics               `json:"statistics"`
 	Kills          int                         `json:"kills"`
 	XP             float64                     `json:"xp"`
 	Pickups        int                         `json:"pickups"`
@@ -244,7 +246,7 @@ func simulate(result simulationResult, path string, start, targetPosition *point
 				return result, fmt.Errorf("automatic upgrade selection failed")
 			}
 		}
-		if enemy == nil && !player.Health.Alive() {
+		if enemy == nil && (!player.Health.Alive() || run.won) {
 			break
 		}
 		if enemy == nil {
@@ -262,6 +264,7 @@ func simulate(result simulationResult, path string, start, targetPosition *point
 		}
 	}
 	result.Health, result.Dead = player.Health.Current(), !player.Health.Alive()
+	result.Victory, result.Statistics = run.won, run.snapshot()
 	result.Kills, result.Enemies, result.Elapsed, result.DamageByWeapon = run.kills, run.enemies.Len(), run.elapsed, run.damageByWeapon
 	result.XP, result.Pickups = run.xp, len(run.pickups.Items())
 	if enemy != nil {

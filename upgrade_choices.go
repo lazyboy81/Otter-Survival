@@ -82,7 +82,7 @@ func (r *Run) chooseUpgrade(index int, version uint64) bool {
 			r.applyStats()
 		}
 	case healingChoice:
-		r.player.Health.Heal(20)
+		r.healing += r.player.Health.Heal(20)
 		applied = true
 	}
 	if !applied {
