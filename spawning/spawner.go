@@ -58,13 +58,17 @@ func (s *Spawner) Configure(config Config) error {
 // Update bounds both placement attempts and catch-up work. Missed intervals from
 // a long frame are discarded after four events rather than creating a spawn storm.
 func (s *Spawner) Update(dt float32, kind entity.EnemyType, view collision.Rect, world collision.World, manager *entity.EnemyManager) {
+	s.update(dt, func() entity.EnemyType { return kind }, view, world, manager)
+}
+
+func (s *Spawner) update(dt float32, selectKind func() entity.EnemyType, view collision.Rect, world collision.World, manager *entity.EnemyManager) {
 	if dt <= 0 || math.IsNaN(float64(dt)) || math.IsInf(float64(dt), 0) {
 		return
 	}
 	s.elapsed = min(s.elapsed+dt, s.config.Interval*4)
 	for events := 0; events < 4 && s.elapsed >= s.config.Interval; events++ {
 		s.elapsed -= s.config.Interval
-		s.TrySpawn(kind, view, world, manager)
+		s.TrySpawn(selectKind(), view, world, manager)
 	}
 }
 

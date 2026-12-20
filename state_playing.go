@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"math"
-	"math/rand"
 	"otter-survival/collision"
 	"otter-survival/entity"
 	"otter-survival/map_maker"
@@ -17,6 +16,7 @@ type Run struct {
 	player         *entity.Player
 	enemies        *entity.EnemyManager
 	spawner        *spawning.Spawner
+	director       *spawning.Director
 	camera         rl.Camera2D
 	elapsed        float32
 	debugCollision bool
@@ -33,14 +33,15 @@ func newRun(world *map_maker.WorldMap) *Run {
 		return nil
 	}
 	player.Position.X, player.Position.Y = spawn.X, spawn.Y
-	spawner, err := spawning.New(spawning.DefaultConfig(), rand.New(rand.NewSource(166)))
+	director, err := spawning.NewDirector(spawning.DefaultPhases(), 166)
 	if err != nil {
 		return nil
 	}
 	run := &Run{
-		player:  player,
-		enemies: entity.NewEnemyManager(player),
-		spawner: spawner,
+		player:   player,
+		enemies:  entity.NewEnemyManager(player),
+		spawner:  director.Spawner,
+		director: director,
 		camera: rl.NewCamera2D(
 			rl.NewVector2(screenWidth/2, screenHeight/2),
 			player.Position, 0, ratio,
@@ -83,7 +84,7 @@ func (r *Run) Step(dt float32, direction rl.Vector2, world *map_maker.WorldMap) 
 	r.player.Update(dt, direction, world.Collision)
 	updateCameraCoordinates(&r.camera, r.player, world)
 	r.enemies.RemoveDead()
-	r.spawner.Update(dt, entity.Larvae, map_maker.ViewBounds(screenWidth, screenHeight, r.camera), world.Collision, r.enemies)
+	r.director.Update(dt, r.elapsed, map_maker.ViewBounds(screenWidth, screenHeight, r.camera), world.Collision, r.enemies)
 	r.enemies.Update(dt, world.Collision)
 	for _, enemy := range r.enemies.Enemies() {
 		r.player.ReceiveContact(enemy)

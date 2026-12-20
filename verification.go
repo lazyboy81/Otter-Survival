@@ -219,13 +219,9 @@ func verifyTraversal(world *map_maker.WorldMap, seed int64, steps int) error {
 		if run == nil {
 			return fmt.Errorf("no valid player spawn")
 		}
-		config := run.spawner.Config()
 		// Geometry stress tests keep actors alive; contact behavior has its own tests.
 		run.player.Health = combat.NewHealth(1e9)
-		config.MaxActive = 4
-		if err := run.spawner.Configure(config); err != nil {
-			return err
-		}
+		run.director.SetCapLimit(4)
 		preferred := run.player.SpriteBounds()
 		preferred.X, preferred.Y = origin.X, origin.Y
 		spawn, ok := world.FindSpawn(preferred, run.player.Collider)
