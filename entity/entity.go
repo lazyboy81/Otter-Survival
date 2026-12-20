@@ -12,12 +12,17 @@ type Entity struct {
 	Position      rl.Vector2
 	Width, Height int
 	// Collider is local to the sprite origin; it is independent of sprite size.
-	Collider collision.Rect
+	Collider     collision.Rect
+	CombatRadius float32
 }
 
 func (e Entity) CombatBounds() combat.Circle {
 	body := e.CollisionBounds()
-	return combat.Circle{X: body.X + body.Width/2, Y: body.Y + body.Height/2, Radius: 6}
+	radius := e.CombatRadius
+	if radius <= 0 {
+		radius = 6
+	}
+	return combat.Circle{X: body.X + body.Width/2, Y: body.Y + body.Height/2, Radius: radius}
 }
 
 func footCollider() collision.Rect {

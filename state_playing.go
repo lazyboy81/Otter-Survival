@@ -39,6 +39,8 @@ type Run struct {
 	choiceVersion  uint64
 	upgradeRNG     *rand.Rand
 	won            bool
+	boss           *entity.Enemy
+	bossSpawned    bool
 	camera         rl.Camera2D
 	elapsed        float32
 	debugCollision bool
@@ -121,6 +123,7 @@ func (r *Run) Step(dt float32, direction rl.Vector2, world *map_maker.WorldMap) 
 	r.enemies.Update(dt, world.Collision)
 	// New spawns do not move until the next frame, preserving offscreen placement.
 	r.director.Update(dt, r.elapsed, map_maker.ViewBounds(screenWidth, screenHeight, r.camera), world.Collision, r.enemies)
+	r.ensureBoss(world)
 	r.attacks = r.weapons.Update(dt, r.player, r.enemies.Enemies())
 	for _, attack := range r.attacks {
 		r.projectiles.Spawn(attack)

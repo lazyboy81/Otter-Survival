@@ -12,6 +12,7 @@ import (
 
 type Enemy struct {
 	Entity
+	IsBoss          bool
 	ID              EnemyID
 	Kind            EnemyType
 	Stats           EnemyStats
@@ -78,10 +79,16 @@ func (e *Enemy) Render() {
 	if !e.Alive() {
 		return
 	}
-	rl.DrawTextureRec(assets.GTextures["enemy"], e.SourceFrame(), e.PixelPosition(), rl.White)
+	if e.IsBoss {
+		position := e.PixelPosition()
+		rl.DrawTexturePro(assets.GTextures["enemy"], e.SourceFrame(), rl.NewRectangle(position.X, position.Y, float32(e.Width), float32(e.Height)), rl.Vector2{}, 0, rl.Gold)
+	} else {
+		rl.DrawTextureRec(assets.GTextures["enemy"], e.SourceFrame(), e.PixelPosition(), rl.White)
+	}
 	position := e.PixelPosition()
-	rl.DrawRectangleRec(rl.NewRectangle(position.X+4, position.Y+float32(e.Height)+1, 16, 2), rl.DarkGray)
-	rl.DrawRectangleRec(rl.NewRectangle(position.X+4, position.Y+float32(e.Height)+1, 16*e.Health.Current()/e.Health.Max(), 2), rl.Lime)
+	width := float32(e.Width - 8)
+	rl.DrawRectangleRec(rl.NewRectangle(position.X+4, position.Y+float32(e.Height)+1, width, 2), rl.DarkGray)
+	rl.DrawRectangleRec(rl.NewRectangle(position.X+4, position.Y+float32(e.Height)+1, width*e.Health.Current()/e.Health.Max(), 2), rl.Lime)
 }
 
 func (e *Enemy) Alive() bool { return e.Health.Alive() }

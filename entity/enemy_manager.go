@@ -42,7 +42,9 @@ func (m *EnemyManager) Update(dt float32, world collision.World) {
 		}
 	}
 	for _, enemy := range m.enemies {
-		enemy.updateWithNeighbors(dt, world, neighbors)
+		if !enemy.IsBoss {
+			enemy.updateWithNeighbors(dt, world, neighbors)
+		}
 	}
 }
 
