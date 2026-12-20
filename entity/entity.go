@@ -3,6 +3,7 @@ package entity
 import (
 	"math"
 	"otter-survival/collision"
+	"otter-survival/combat"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -12,6 +13,11 @@ type Entity struct {
 	Width, Height int
 	// Collider is local to the sprite origin; it is independent of sprite size.
 	Collider collision.Rect
+}
+
+func (e Entity) CombatBounds() combat.Circle {
+	body := e.CollisionBounds()
+	return combat.Circle{X: body.X + body.Width/2, Y: body.Y + body.Height/2, Radius: 6}
 }
 
 func footCollider() collision.Rect {

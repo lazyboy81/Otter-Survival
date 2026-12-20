@@ -8,6 +8,7 @@ import (
 	"math/rand"
 	"os"
 	"otter-survival/assets"
+	"otter-survival/combat"
 	"otter-survival/entity"
 	"otter-survival/map_maker"
 
@@ -49,6 +50,7 @@ func verifyWorld(path string, seed int64, steps int) verificationReport {
 	err = verifyAtlases(world)
 	report.add("atlas_sampling", "tile and actor source rectangles stay inside their packed cells", err)
 	report.add("enemy_lifecycle", "four configured types, stable instance IDs and adjacent-death removal", verifyEnemyLifecycle(world))
+	report.add("combat", "clamped health, circular contact, one-time death and weapon attribution", verifyCombat())
 	views, err := verifyTileViews(world)
 	report.add("tile_access", fmt.Sprintf("%d camera views use valid layer indices", views), err)
 	contacts, slides, err := verifyWallContacts(world)
@@ -56,6 +58,21 @@ func verifyWorld(path string, seed int64, steps int) verificationReport {
 	err = verifyTraversal(world, seed, steps)
 	report.add("traversal_camera", fmt.Sprintf("5 spawn regions, %d player steps and %d enemy steps; placement and pixel alignment valid", 5*steps, 20*steps), err)
 	return report
+}
+
+func verifyCombat() error {
+	health := combat.NewHealth(10)
+	first := health.Damage(combat.Attack{Base: 2, Multiplier: 2, Source: combat.Source{Weapon: combat.PebbleLauncher}})
+	if first.Amount != 4 || health.Heal(20) != 4 {
+		return fmt.Errorf("damage/healing clamping failed")
+	}
+	if !health.Damage(combat.Attack{Base: 20, Multiplier: 1, Source: combat.Source{Weapon: combat.RiverPulse}}).Killed || health.Kill() || health.Heal(10) != 0 || health.LastSource().Weapon != combat.RiverPulse {
+		return fmt.Errorf("death or source tracking failed")
+	}
+	if !(combat.Circle{Radius: 6}).Overlaps(combat.Circle{X: 12, Radius: 6}) {
+		return fmt.Errorf("combat circle contact failed")
+	}
+	return nil
 }
 
 func pngConfig(path string) (image.Config, error) {

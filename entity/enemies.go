@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"otter-survival/assets"
 	"otter-survival/collision"
+	"otter-survival/combat"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -13,7 +14,7 @@ type Enemy struct {
 	ID        EnemyID
 	Kind      EnemyType
 	Stats     EnemyStats
-	dead      bool
+	Health    combat.Health
 	animation animation
 	direction direction
 	Frames    rl.Rectangle
@@ -37,6 +38,7 @@ func NewEnemy(x, y float32, kind EnemyType, player *Player) (*Enemy, error) {
 		},
 		Kind:      kind,
 		Stats:     definition.Stats,
+		Health:    combat.NewHealth(definition.Stats.MaxHealth),
 		direction: right,
 		Frames:    rl.NewRectangle(0, float32(definition.SpriteRow*playerSize), playerSize, playerSize),
 		player:    player,
@@ -74,14 +76,9 @@ func (e *Enemy) Render() {
 	rl.DrawTextureRec(assets.GTextures["enemy"], e.SourceFrame(), e.PixelPosition(), rl.White)
 }
 
-func (e *Enemy) Alive() bool { return !e.dead }
+func (e *Enemy) Alive() bool { return e.Health.Alive() }
 
-// MarkDead is idempotent. The health/damage system will call this on death;
-// MaxHealth is only a definition value until that system is implemented.
+// MarkDead is an idempotent lifecycle hook for forced removal.
 func (e *Enemy) MarkDead() bool {
-	if e.dead {
-		return false
-	}
-	e.dead = true
-	return true
+	return e.Health.Kill()
 }

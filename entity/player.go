@@ -3,6 +3,7 @@ package entity
 import (
 	"otter-survival/assets"
 	"otter-survival/collision"
+	"otter-survival/combat"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -22,6 +23,7 @@ const (
 
 type Player struct {
 	Entity
+	Health    combat.Health
 	animation animation
 	direction direction
 	isMoving  bool
@@ -37,6 +39,7 @@ func NewPlayer(x, y float32, pt PlayerType) *Player {
 			Collider: footCollider(),
 		},
 		direction: right,
+		Health:    combat.NewHealth(100),
 		isMoving:  false,
 		Frames:    rl.NewRectangle(0, pt.toFloat32(), playerSize, playerSize),
 	}
@@ -44,6 +47,9 @@ func NewPlayer(x, y float32, pt PlayerType) *Player {
 
 // Update consumes movement intent, not keyboard state, so the game and CLI share it.
 func (p *Player) Update(dt float32, dir rl.Vector2, world collision.World) {
+	if !p.Health.Alive() {
+		return
+	}
 	p.isMoving = dir.X != 0 || dir.Y != 0
 	if dir.X < 0 {
 		p.direction = left

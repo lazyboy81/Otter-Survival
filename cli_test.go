@@ -76,7 +76,7 @@ func TestHeadlessVerificationDeterministic(t *testing.T) {
 	if err := json.Unmarshal(first, &report); err != nil {
 		t.Fatal(err)
 	}
-	if !report.Passed || len(report.Checks) != 7 || report.VisualReview == "" {
+	if !report.Passed || len(report.Checks) != 8 || report.VisualReview == "" {
 		t.Fatalf("incomplete report: %+v", report)
 	}
 	if rl.IsWindowReady() || rl.IsAudioDeviceReady() || assets.GTextures != nil {
