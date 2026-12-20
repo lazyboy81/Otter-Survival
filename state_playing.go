@@ -2,9 +2,11 @@ package main
 
 import (
 	"math"
+	"math/rand"
 	"otter-survival/collision"
 	"otter-survival/entity"
 	"otter-survival/map_maker"
+	"otter-survival/spawning"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -13,6 +15,7 @@ import (
 type Run struct {
 	player         *entity.Player
 	enemies        *entity.EnemyManager
+	spawner        *spawning.Spawner
 	camera         rl.Camera2D
 	elapsed        float32
 	debugCollision bool
@@ -29,9 +32,14 @@ func newRun(world *map_maker.WorldMap) *Run {
 		return nil
 	}
 	player.Position.X, player.Position.Y = spawn.X, spawn.Y
+	spawner, err := spawning.New(spawning.DefaultConfig(), rand.New(rand.NewSource(166)))
+	if err != nil {
+		return nil
+	}
 	run := &Run{
 		player:  player,
 		enemies: entity.NewEnemyManager(player),
+		spawner: spawner,
 		camera: rl.NewCamera2D(
 			rl.NewVector2(screenWidth/2, screenHeight/2),
 			player.Position, 0, ratio,
@@ -65,9 +73,11 @@ func (g *Game) updatePlaying(dt float32) {
 func (r *Run) Step(dt float32, direction rl.Vector2, world *map_maker.WorldMap) {
 	r.elapsed += dt
 	r.player.Update(dt, direction, world.Collision)
+	updateCameraCoordinates(&r.camera, r.player, world)
+	r.enemies.RemoveDead()
+	r.spawner.Update(dt, entity.Larvae, map_maker.ViewBounds(screenWidth, screenHeight, r.camera), world.Collision, r.enemies)
 	r.enemies.Update(dt, world.Collision)
 	r.enemies.RemoveDead()
-	updateCameraCoordinates(&r.camera, r.player, world)
 }
 
 func movementInput() rl.Vector2 {
