@@ -21,6 +21,7 @@ const cliHelp = `Usage: otter-survival [command] [flags]
 With no arguments, the normal game opens. These commands never create a window or audio device:
   verify-world   Audit the map, sprites, movement, camera and tile access
   simulate       Advance player movement or enemy pursuit with fixed input
+  verify-horde   Measure a bounded 160-enemy simulation on the authored map
   help           Show this help
 
 Use <command> --help for flags. Run from the repository root so assets resolve.
@@ -40,6 +41,8 @@ func runCLI(args []string, out, errOut io.Writer) int {
 		return verifyCommand(args[1:], out, errOut)
 	case "simulate":
 		return simulateCommand(args[1:], out, errOut)
+	case "verify-horde":
+		return hordeCommand(args[1:], out, errOut)
 	default:
 		fmt.Fprintf(errOut, "unknown command %q\n%s", args[0], cliHelp)
 		return 2
