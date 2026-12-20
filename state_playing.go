@@ -261,18 +261,14 @@ func (g *Game) drawPlaying() {
 	}
 
 	// UI stays in screen coordinates, outside the world camera.
-	rl.DrawRectangle(20, 20, 250, 132, uiPanel)
-	rl.DrawText("TIDELINE RUINS", 36, 30, 20, uiMuted)
-	rl.DrawText(formatDuration(run.elapsed), 36, 56, 24, uiText)
-	rl.DrawText(fmt.Sprintf("HP %.0f / %.0f", run.player.Health.Current(), run.player.Health.Max()), 36, 88, 20, uiText)
-	rl.DrawText(fmt.Sprintf("Lv.%d  XP %.0f/%.0f", run.progress.Level, run.progress.XP, run.progress.Threshold()), 36, 112, 20, uiText)
+	g.drawHUD()
 	button := endRunButton()
 	drawButton(button, mouseOver(button.bounds))
-	rl.DrawRectangle(20, screenHeight-52, 550, 32, uiPanel)
-	rl.DrawText("WASD: move  Esc: pause  F3: collision", 32, screenHeight-46, 20, uiText)
+	drawPanel(rl.NewRectangle(20, screenHeight-29, 480, 22))
+	rl.DrawText("WASD: move   Esc: pause   F3: collision", 28, screenHeight-25, 16, uiText)
 	if run.debugCollision {
-		rl.DrawRectangle(290, 20, 520, 32, uiPanel)
-		rl.DrawText("Red: solids  Green: feet  Blue: sprite", 302, 26, 20, uiText)
+		drawPanel(rl.NewRectangle(20, 125, 470, 30))
+		rl.DrawText("Red: solids  Green: feet  Blue: sprite", 30, 131, 18, uiText)
 	}
 }
 

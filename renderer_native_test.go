@@ -4,6 +4,8 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 	"os"
 	"otter-survival/assets"
+	"otter-survival/combat"
+	"otter-survival/entity"
 	"otter-survival/map_maker"
 	"runtime"
 	"testing"
@@ -36,6 +38,16 @@ func TestNativeRender(t *testing.T) {
 	r.DrawFrame(g)
 	g.transition(StatePlaying)
 	g.advancePlaying(1.0/60, rl.Vector2{})
+	g.run.weapons.Equip(combat.OrbitingShells)
+	g.run.weapons.Equip(combat.RiverPulse)
+	g.run.elapsed = 480
+	g.run.ensureBoss(world)
+	if g.run.boss == nil {
+		t.Fatal("boss not spawned for render check")
+	}
+	g.run.bossBrain.State = entity.BossTelegraph
+	g.run.bossBrain.Direction = rl.Vector2{X: 1}
+	g.run.feedback.text(g.run.player.Position, "+5 XP", uiAccent)
 	for _, size := range [][2]int{{1280, 720}, {1024, 768}, {800, 1000}} {
 		rl.SetWindowSize(size[0], size[1])
 		r.DrawFrame(g)

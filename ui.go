@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -56,10 +57,40 @@ func updateMenu(selected *int, buttons []menuButton) int {
 
 func drawScreenFrame(title, subtitle string) {
 	rl.ClearBackground(uiBackground)
-	rl.DrawRectangle(screenWidth/2-280, 120, 560, 470, uiPanel)
+	drawPanel(rl.NewRectangle(screenWidth/2-280, 120, 560, 470))
 	rl.DrawRectangle(screenWidth/2-280, 120, 560, 4, uiAccent)
 	drawCenteredText(title, 170, 40, uiText)
 	drawCenteredText(subtitle, 236, 20, uiMuted)
+}
+
+func drawPanel(bounds rl.Rectangle) { rl.DrawRectangleRec(bounds, uiPanel) }
+
+func progressFraction(value, maximum float32) float32 {
+	if maximum <= 0 || math.IsNaN(float64(value)) || math.IsNaN(float64(maximum)) {
+		return 0
+	}
+	return max(float32(0), min(float32(1), value/maximum))
+}
+func drawProgress(bounds rl.Rectangle, value, maximum float32, color rl.Color, label string) {
+	rl.DrawRectangleRec(bounds, uiBackground)
+	fill := bounds
+	fill.Width *= progressFraction(value, maximum)
+	rl.DrawRectangleRec(fill, color)
+	rl.DrawRectangleLinesEx(bounds, 1, uiMuted)
+	if label != "" {
+		rl.DrawText(label, int32(bounds.X+8), int32(bounds.Y+(bounds.Height-18)/2), 18, uiText)
+	}
+}
+func drawCard(bounds rl.Rectangle, title, detail string, selected bool) {
+	drawPanel(bounds)
+	border := uiMuted
+	if selected {
+		border = uiAccent
+		rl.DrawRectangleRec(bounds, uiBackground)
+	}
+	rl.DrawRectangleLinesEx(bounds, 2, border)
+	rl.DrawText(title, int32(bounds.X+16), int32(bounds.Y+14), 24, uiText)
+	rl.DrawText(detail, int32(bounds.X+16), int32(bounds.Y+51), 18, uiMuted)
 }
 
 func drawCenteredText(text string, y, size int32, color rl.Color) {

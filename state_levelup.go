@@ -45,9 +45,8 @@ func (g *Game) drawLevelUp() {
 	drawCenteredText("LEVEL UP", 180, 40, uiText)
 	drawCenteredText(fmt.Sprintf("Level %d", g.run.progress.Level-g.run.progress.Pending+1), 244, 24, uiAccent)
 	buttons := g.choiceButtons()
-	drawMenu(buttons, g.upgradeSelection)
 	for i, choice := range g.run.choices {
-		drawCenteredText(choice.description, int32(buttons[i].bounds.Y+60), 20, uiMuted)
+		drawCard(buttons[i].bounds, buttons[i].label, choice.description, g.upgradeSelection == i)
 	}
 	drawCenteredText("1-3 or click to choose. The world is paused.", 650, 20, uiMuted)
 }
@@ -55,7 +54,7 @@ func (g *Game) drawLevelUp() {
 func (g *Game) choiceButtons() []menuButton {
 	buttons := make([]menuButton, len(g.run.choices))
 	for i, choice := range g.run.choices {
-		buttons[i] = menuButton{label: fmt.Sprintf("%d. %s", i+1, choice.label), bounds: rl.NewRectangle(screenWidth/2-310, float32(290+i*100), 620, 54)}
+		buttons[i] = menuButton{label: fmt.Sprintf("%d. %s", i+1, choice.label), bounds: rl.NewRectangle(screenWidth/2-310, float32(280+i*100), 620, 84)}
 	}
 	return buttons
 }
