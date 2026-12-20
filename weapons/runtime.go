@@ -12,14 +12,16 @@ type Definition struct {
 	ID                             combat.WeaponID
 	Damage, Cooldown, Range, Speed float32
 	Pierce                         int
+	Count                          int
+	OrbitSpeed                     float32
 }
 
 func DefinitionFor(id combat.WeaponID) (Definition, bool) {
 	switch id {
 	case combat.PebbleLauncher:
-		return Definition{ID: id, Damage: 8, Cooldown: 0.8, Range: 160, Speed: 180}, true
+		return Definition{ID: id, Damage: 8, Cooldown: 0.8, Range: 160, Speed: 180, Count: 1}, true
 	case combat.OrbitingShells:
-		return Definition{ID: id, Damage: 6, Cooldown: 0.4, Range: 32, Speed: 2}, true
+		return Definition{ID: id, Damage: 6, Cooldown: 0.4, Range: 32, Count: 2, OrbitSpeed: 2}, true
 	case combat.RiverPulse:
 		return Definition{ID: id, Damage: 12, Cooldown: 3, Range: 64}, true
 	}
@@ -59,6 +61,7 @@ type Runtime struct {
 	ID        combat.WeaponID
 	Level     int
 	Remaining float32
+	Config    Definition
 }
 type Loadout struct {
 	slots     []*Runtime
@@ -74,10 +77,11 @@ func NewLoadout() *Loadout {
 func EmptyLoadout() *Loadout { return &Loadout{Modifiers: DefaultModifiers()} }
 
 func (l *Loadout) Equip(id combat.WeaponID) bool {
-	if _, ok := DefinitionFor(id); !ok || l.Runtime(id) != nil {
+	definition, ok := DefinitionFor(id)
+	if !ok || l.Runtime(id) != nil {
 		return false
 	}
-	l.slots = append(l.slots, &Runtime{ID: id, Level: 1})
+	l.slots = append(l.slots, &Runtime{ID: id, Level: 1, Config: definition})
 	return true
 }
 
@@ -117,7 +121,10 @@ func (l *Loadout) Update(dt float32, player *entity.Player, enemies []*entity.En
 	origin := rl.Vector2{X: body.X, Y: body.Y}
 	var attacks []Attack
 	for _, slot := range l.slots {
-		base, _ := DefinitionFor(slot.ID)
+		if slot.ID == combat.OrbitingShells {
+			continue
+		}
+		base := slot.Config
 		// Remaining stores base-time work, so a speed change applies immediately.
 		slot.Remaining = max(0, slot.Remaining-dt*positive(l.Modifiers.AttackSpeed))
 		if slot.Remaining > 0 {

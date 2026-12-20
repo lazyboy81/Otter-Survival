@@ -21,6 +21,7 @@ type Run struct {
 	weapons        *weapons.Loadout
 	attacks        []weapons.Attack
 	projectiles    *weapons.Projectiles
+	areas          *weapons.Areas
 	hits           []weapons.HitEvent
 	camera         rl.Camera2D
 	elapsed        float32
@@ -49,6 +50,7 @@ func newRun(world *map_maker.WorldMap) *Run {
 		director:    director,
 		weapons:     weapons.NewLoadout(),
 		projectiles: &weapons.Projectiles{},
+		areas:       &weapons.Areas{},
 		camera: rl.NewCamera2D(
 			rl.NewVector2(screenWidth/2, screenHeight/2),
 			player.Position, 0, ratio,
@@ -98,6 +100,7 @@ func (r *Run) Step(dt float32, direction rl.Vector2, world *map_maker.WorldMap) 
 		r.projectiles.Spawn(attack)
 	}
 	r.hits = r.projectiles.Update(dt, world.Collision, r.enemies.Enemies())
+	r.hits = append(r.hits, r.areas.Update(dt, r.weapons, r.player, r.enemies.Enemies(), r.attacks)...)
 	for _, enemy := range r.enemies.Enemies() {
 		r.player.ReceiveContact(enemy)
 	}
@@ -150,6 +153,12 @@ func (g *Game) drawPlaying() {
 				drawCollisionRect(enemy.CollisionBounds(), rl.Lime, run.camera.Zoom)
 			}
 		}
+	}
+	for _, shell := range run.areas.Shells {
+		rl.DrawCircleV(rl.Vector2{X: shell.X, Y: shell.Y}, shell.Radius, uiAccent)
+	}
+	for _, pulse := range run.areas.Pulses {
+		rl.DrawCircleLines(int32(pulse.Origin.X), int32(pulse.Origin.Y), pulse.Radius, uiAccent)
 	}
 	for _, projectile := range run.projectiles.Items() {
 		rl.DrawCircleV(projectile.Position, projectile.Radius, uiText)

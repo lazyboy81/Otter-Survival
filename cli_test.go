@@ -126,6 +126,8 @@ func TestCLIRejectsBadInput(t *testing.T) {
 	callCLI(t, 0, "help")
 	callCLI(t, 0, "verify-world", "--help")
 	callCLI(t, 0, "simulate", "--help")
+	callCLI(t, 0, "simulate", "--weapon", "all", "--steps", "120", "--json")
+	callCLI(t, 2, "simulate", "--weapon", "unknown")
 	callCLI(t, 0, "verify-world", "--map", fixtureMap(t, 1), "--steps", "10", "--json")
 	var report verificationReport
 	if err := json.Unmarshal(callCLI(t, 1, "verify-world", "--map", "missing-map.tmj", "--json"), &report); err != nil || report.Passed {

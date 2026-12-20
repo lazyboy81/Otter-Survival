@@ -7,8 +7,11 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"otter-survival/combat"
 	"otter-survival/entity"
 	"otter-survival/map_maker"
+	"otter-survival/weapons"
+	"strings"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -121,6 +124,7 @@ func simulateCommand(args []string, out, errOut io.Writer) int {
 	path := fs.String("map", map_maker.DefaultMapPath, "Tiled JSON map path")
 	actor := fs.String("actor", "player", "player or enemy")
 	enemyName := fs.String("enemy-type", "larvae", "larvae, fly, thingy or wolf (enemy actor only)")
+	weaponNames := fs.String("weapon", "pebble_launcher", "player weapons: comma-separated IDs or all")
 	x := fs.Float64("x", 0, "sprite starting X; supply together with --y (default: valid player spawn)")
 	y := fs.Float64("y", 0, "sprite starting Y")
 	mx := fs.Float64("move-x", 1, "player movement direction X (normalized with Y)")
@@ -136,6 +140,11 @@ func simulateCommand(args []string, out, errOut io.Writer) int {
 	set := map[string]bool{}
 	fs.Visit(func(f *flag.Flag) { set[f.Name] = true })
 	kind, validKind := entity.ParseEnemyType(*enemyName)
+	selectedWeapons, weaponErr := parseWeapons(*weaponNames)
+	if weaponErr != nil || (*actor != "player" && set["weapon"]) {
+		fmt.Fprintln(errOut, "weapon requires actor player and valid unique weapon IDs (or all)")
+		return 2
+	}
 	if !validKind || (*actor != "enemy" && set["enemy-type"]) {
 		fmt.Fprintln(errOut, "enemy-type requires --actor enemy and must be larvae, fly, thingy or wolf")
 		return 2
@@ -158,7 +167,7 @@ func simulateCommand(args []string, out, errOut io.Writer) int {
 	if set["target-x"] {
 		target = &point{float32(*tx), float32(*ty)}
 	}
-	result, err := simulate(simulationResult{Actor: *actor, Steps: *steps, DT: float32(*dt)}, *path, start, target, rl.Vector2{X: float32(*mx), Y: float32(*my)}, kind)
+	result, err := simulate(simulationResult{Actor: *actor, Steps: *steps, DT: float32(*dt)}, *path, start, target, rl.Vector2{X: float32(*mx), Y: float32(*my)}, kind, selectedWeapons)
 	result.Passed = err == nil
 	if err != nil {
 		result.Error = err.Error()
@@ -179,7 +188,7 @@ func simulateCommand(args []string, out, errOut io.Writer) int {
 	return 0
 }
 
-func simulate(result simulationResult, path string, start, targetPosition *point, direction rl.Vector2, kind entity.EnemyType) (simulationResult, error) {
+func simulate(result simulationResult, path string, start, targetPosition *point, direction rl.Vector2, kind entity.EnemyType, selectedWeapons []combat.WeaponID) (simulationResult, error) {
 	world, err := map_maker.ReadMap(path)
 	if err != nil {
 		return result, err
@@ -189,6 +198,12 @@ func simulate(result simulationResult, path string, start, targetPosition *point
 		return result, fmt.Errorf("map has no valid player spawn")
 	}
 	player := run.player
+	if result.Actor == "player" {
+		run.weapons = weapons.EmptyLoadout()
+		for _, id := range selectedWeapons {
+			run.weapons.Equip(id)
+		}
+	}
 	defaultTarget := player.Position
 	if start != nil {
 		player.Position = rl.Vector2{X: start.X, Y: start.Y}
@@ -239,4 +254,21 @@ func simulate(result simulationResult, path string, start, targetPosition *point
 		result.Health, result.Dead = enemy.Health.Current(), !enemy.Alive()
 	}
 	return result, nil
+}
+
+func parseWeapons(value string) ([]combat.WeaponID, error) {
+	if value == "all" {
+		return []combat.WeaponID{combat.PebbleLauncher, combat.OrbitingShells, combat.RiverPulse}, nil
+	}
+	var ids []combat.WeaponID
+	seen := make(map[combat.WeaponID]bool)
+	for _, name := range strings.Split(value, ",") {
+		id := combat.WeaponID(strings.TrimSpace(name))
+		if _, ok := weapons.DefinitionFor(id); !ok || seen[id] {
+			return nil, fmt.Errorf("invalid or duplicate weapon %q", name)
+		}
+		seen[id] = true
+		ids = append(ids, id)
+	}
+	return ids, nil
 }

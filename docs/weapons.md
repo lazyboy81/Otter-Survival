@@ -11,3 +11,9 @@ Attack events contain source weapon, target ID, origin, aim, damage, speed, rang
 Attack events now create straight-line pebbles. Each projectile owns range/lifetime, a hit budget (1 plus piercing) and a set of already-hit instance IDs. Swept segment/circle checks catch enemies between frames; segment/expanded-box checks catch thin obstacles. Contacts are ordered by travel fraction, and solids win ties. World boundaries, range, lifetime and exhausted hit budgets remove the projectile. Damage events snapshot position, XP and weapon-attributed health results for the following integration/progression tasks.
 
 Learn/look up: segment-circle quadratics, slab intersection for AABBs, Minkowski expansion, collision ordering and per-projectile hit sets. Tests include a high-speed thin-wall crossing, multiple pierced targets, repeat-hit prevention and expiry. The live game auto-fires and renders pebbles; geometry stress verification intentionally disables weapons so its enemy cohort survives.
+
+## Orbiting Shells and River Pulse (ONE-175)
+
+Shells orbit continuously using polar coordinates. Each enemy has one shared shell hit cooldown, so multiple shells cannot damage it repeatedly in one frame. Per-runtime configuration exposes count, angular speed, radius and damage. Pulse events apply one radius query to all living enemies and produce a brief ring; each cast hits each eligible enemy at most once. Area modifiers use the same effective-stat layer. All damage retains its weapon source.
+
+For a headless sandbox, use `go run . simulate --actor player --weapon all --steps 3600 --json`; `--weapon` also accepts comma-separated `pebble_launcher,orbiting_shells,river_pulse` to isolate combinations. Normal runs still begin with Pebble only, until acquisition is added. Learn/look up: polar coordinates, per-target cooldown maps, AoE queries and data-driven geometry. Tests cover orbit hits/cooldowns, changing orbital attributes and pulse membership.
