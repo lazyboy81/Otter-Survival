@@ -17,3 +17,9 @@ Vitality grants the maximum's increase as current health, preserving missing HP.
 ## Linear levels and queued choices (ONE-180)
 
 Level starts at one. Thresholds default to 5 + 3*(current level-1). Fractional XP and overflow are retained; a large collection can earn multiple levels and queues one choice for each. LevelUp freezes Run.Step, including movement, combat, projectiles, invulnerability, spawning and active time. Resolving one choice consumes one queued entry; only an empty queue resumes the same run. The basic recovery choice is replaced by the full eligible pool in ONE-181. Learn/look up: progression curves, overflow accounting, state guards and queued modal input.
+
+## Eligible choices (ONE-181)
+
+Every queued level offers up to three distinct entries, uniformly sampled without replacement from uncapped weapon acquisitions/upgrades and passive ranks. The offer is generated once and retained while paused. Empty pools offer 20 HP recovery. Keyboard 1–3, navigation/Enter or mouse selects one item; a version token rejects stale/duplicate selection and queued levels get fresh offers sequentially. Every accepted passive recomputes effective stats, and weapon choices use the validated five-level path.
+
+CLI player simulations automatically choose the first offered item without advancing simulation time, allowing unattended regression runs. Normal gameplay waits for the player's selection. The separate seeded upgrade RNG makes offers reproducible and independent of loot/spawns. Learn/look up: sampling without replacement, eligibility predicates, stale-command tokens and modal input state. Tests cover distinct/capped pools, deterministic offers, fallback healing, queue consumption and zero elapsed choice time.

@@ -35,6 +35,9 @@ type Run struct {
 	xp             float64
 	passives       progression.Passives
 	progress       progression.Curve
+	choices        []upgradeChoice
+	choiceVersion  uint64
+	upgradeRNG     *rand.Rand
 	camera         rl.Camera2D
 	elapsed        float32
 	debugCollision bool
@@ -67,6 +70,7 @@ func newRun(world *map_maker.WorldMap) *Run {
 		damageByWeapon: make(map[combat.WeaponID]float32),
 		pickups:        pickups.New(pickups.DefaultConfig(), rand.New(rand.NewSource(177))),
 		progress:       progression.NewCurve(5, 3),
+		upgradeRNG:     rand.New(rand.NewSource(181)),
 		camera: rl.NewCamera2D(
 			rl.NewVector2(screenWidth/2, screenHeight/2),
 			player.Position, 0, ratio,

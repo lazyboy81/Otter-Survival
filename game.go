@@ -13,13 +13,14 @@ const (
 
 // Game owns application state. Assets and the static map live across runs.
 type Game struct {
-	state    GameState
-	world    *map_maker.WorldMap
-	run      *Run
-	menu     menuScreen
-	finish   finishScreen
-	quit     bool
-	runError string
+	state            GameState
+	world            *map_maker.WorldMap
+	run              *Run
+	menu             menuScreen
+	finish           finishScreen
+	quit             bool
+	runError         string
+	upgradeSelection int
 }
 
 func newGame(world *map_maker.WorldMap) *Game {
@@ -56,6 +57,9 @@ func (g *Game) transition(next GameState) bool {
 		g.run = nil
 	case StateMenu:
 		g.menu = menuScreen{}
+	case StateLevelUp:
+		g.upgradeSelection = 0
+		g.run.ensureChoices()
 	}
 	g.state = next
 	g.runError = ""

@@ -239,8 +239,10 @@ func simulate(result simulationResult, path string, start, targetPosition *point
 	}
 	for i := 0; i < result.Steps; i++ {
 		for enemy == nil && run.progress.Pending > 0 {
-			run.player.Health.Heal(20)
-			run.progress.Resolve()
+			run.ensureChoices()
+			if !run.chooseUpgrade(0, run.choiceVersion) {
+				return result, fmt.Errorf("automatic upgrade selection failed")
+			}
 		}
 		if enemy == nil && !player.Health.Alive() {
 			break
