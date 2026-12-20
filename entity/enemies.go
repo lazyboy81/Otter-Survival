@@ -76,14 +76,21 @@ func (e *Enemy) SourceFrame() rl.Rectangle {
 }
 
 func (e *Enemy) Render() {
+	e.RenderTint(rl.White)
+}
+
+func (e *Enemy) RenderTint(tint rl.Color) {
 	if !e.Alive() {
 		return
 	}
 	if e.IsBoss {
+		if tint == rl.White {
+			tint = rl.Gold
+		}
 		position := e.PixelPosition()
-		rl.DrawTexturePro(assets.GTextures["enemy"], e.SourceFrame(), rl.NewRectangle(position.X, position.Y, float32(e.Width), float32(e.Height)), rl.Vector2{}, 0, rl.Gold)
+		rl.DrawTexturePro(assets.GTextures["enemy"], e.SourceFrame(), rl.NewRectangle(position.X, position.Y, float32(e.Width), float32(e.Height)), rl.Vector2{}, 0, tint)
 	} else {
-		rl.DrawTextureRec(assets.GTextures["enemy"], e.SourceFrame(), e.PixelPosition(), rl.White)
+		rl.DrawTextureRec(assets.GTextures["enemy"], e.SourceFrame(), e.PixelPosition(), tint)
 	}
 	position := e.PixelPosition()
 	width := float32(e.Width - 8)

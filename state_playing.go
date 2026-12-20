@@ -33,6 +33,7 @@ type Run struct {
 	kills          int
 	damageTaken    float32
 	healing        float32
+	feedback       feedbackSystem
 	pickups        *pickups.System
 	xp             float64
 	passives       progression.Passives
@@ -119,6 +120,7 @@ func (r *Run) Step(dt float32, direction rl.Vector2, world *map_maker.WorldMap) 
 		return
 	}
 	r.elapsed += dt
+	r.feedback.update(dt)
 	r.player.TickInvulnerability(dt)
 	r.player.Update(dt, direction, world.Collision)
 	updateCameraCoordinates(&r.camera, r.player, world)
@@ -138,16 +140,24 @@ func (r *Run) Step(dt float32, direction rl.Vector2, world *map_maker.WorldMap) 
 	r.hits = append(r.hits, r.areas.Update(dt, r.weapons, r.player, r.enemies.Enemies(), r.attacks)...)
 	r.recordHits()
 	if r.bossBrain != nil {
-		r.damageTaken += r.bossBrain.ApplyChargeContact().Amount
+		r.recordPlayerHit(r.bossBrain.ApplyChargeContact())
 	}
 	for _, death := range r.deaths {
 		r.pickups.Drop(uint64(death.EnemyID), death.Position, death.XP)
 	}
 	for _, enemy := range r.enemies.Enemies() {
-		r.damageTaken += r.player.ReceiveContact(enemy).Amount
+		r.recordPlayerHit(r.player.ReceiveContact(enemy))
 	}
 	collected := r.pickups.Update(dt, r.player)
 	r.healing += collected.Healing
+	body := r.player.CombatBounds()
+	position := rl.Vector2{X: body.X, Y: body.Y}
+	if collected.XP > 0 {
+		r.feedback.text(position, fmt.Sprintf("+%d XP", collected.XP), uiAccent)
+	}
+	if collected.Healing > 0 {
+		r.feedback.text(position, fmt.Sprintf("+%.0f HP", collected.Healing), rl.Lime)
+	}
 	if r.bossBrain != nil {
 		r.bossBrain.ObserveDeath()
 		if !r.boss.Alive() {
@@ -199,6 +209,10 @@ func (g *Game) drawWorld() {
 		origin := rl.Vector2{X: body.X, Y: body.Y}
 		end := origin.Add(run.bossBrain.Direction.Scale(run.bossBrain.Config.ChargeSpeed * run.bossBrain.Config.ChargeFor))
 		rl.DrawLineEx(origin, end, 4, rl.Color{R: 255, G: 80, B: 60, A: 180})
+		back := end.Subtract(run.bossBrain.Direction.Scale(8))
+		side := rl.Vector2{X: -run.bossBrain.Direction.Y * 5, Y: run.bossBrain.Direction.X * 5}
+		rl.DrawLineEx(back.Add(side), end, 2, rl.Yellow)
+		rl.DrawLineEx(back.Subtract(side), end, 2, rl.Yellow)
 		rl.DrawCircleLines(int32(body.X), int32(body.Y), body.Radius+4, rl.Red)
 	}
 	run.drawActorsAndProps(world)
@@ -224,13 +238,18 @@ func (g *Game) drawWorld() {
 	}
 	for _, shell := range run.areas.Shells {
 		rl.DrawCircleV(rl.Vector2{X: shell.X, Y: shell.Y}, shell.Radius, uiAccent)
+		rl.DrawCircleLines(int32(shell.X), int32(shell.Y), shell.Radius, uiText)
 	}
 	for _, pulse := range run.areas.Pulses {
-		rl.DrawCircleLines(int32(pulse.Origin.X), int32(pulse.Origin.Y), pulse.Radius, uiAccent)
+		radius := pulse.Radius * (1 - pulse.Remaining/0.3)
+		rl.DrawCircleLines(int32(pulse.Origin.X), int32(pulse.Origin.Y), radius, rl.SkyBlue)
+		rl.DrawCircleLines(int32(pulse.Origin.X), int32(pulse.Origin.Y), max(float32(0), radius-2), uiAccent)
 	}
 	for _, projectile := range run.projectiles.Items() {
+		rl.DrawLineEx(projectile.Position.Subtract(projectile.Direction.Scale(5)), projectile.Position, 1, rl.Gold)
 		rl.DrawCircleV(projectile.Position, projectile.Radius, uiText)
 	}
+	run.feedback.draw()
 	rl.EndMode2D()
 }
 

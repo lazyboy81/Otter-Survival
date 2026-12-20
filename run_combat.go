@@ -20,11 +20,15 @@ func (r *Run) recordHits() {
 			continue
 		}
 		r.damageByWeapon[event.Hit.Source.Weapon] += event.Hit.Amount
+		if event.Hit.Amount > 0 {
+			r.feedback.hit(event.Target, event.Position, event.Hit.Amount)
+		}
 		if !event.Hit.Killed {
 			continue
 		}
 		r.deadIDs[event.Target] = true
 		r.kills++
+		r.feedback.death(event.Position)
 		r.deaths = append(r.deaths, DeathRecord{EnemyID: event.Target, Position: event.Position, XP: event.XP, Weapon: event.Hit.Source.Weapon, At: r.elapsed})
 	}
 }

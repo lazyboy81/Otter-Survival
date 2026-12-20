@@ -3,6 +3,7 @@ package main
 import (
 	"sort"
 
+	rl "github.com/gen2brain/raylib-go/raylib"
 	"otter-survival/map_maker"
 )
 
@@ -15,7 +16,11 @@ func (r *Run) drawActorsAndProps(world *map_maker.WorldMap) {
 	actors := []depthActor{{baseY: r.player.PixelPosition().Y + float32(r.player.Height), draw: r.player.Render}}
 	for _, enemy := range r.enemies.Enemies() {
 		if enemy.Alive() {
-			actors = append(actors, depthActor{baseY: enemy.PixelPosition().Y + float32(enemy.Height), draw: enemy.Render})
+			tint := rl.White
+			if r.feedback.flashes[enemy.ID] > 0 {
+				tint = rl.Color{R: 255, G: 170, B: 170, A: 255}
+			}
+			actors = append(actors, depthActor{baseY: enemy.PixelPosition().Y + float32(enemy.Height), draw: func() { enemy.RenderTint(tint) }})
 		}
 	}
 	sort.SliceStable(actors, func(i, j int) bool { return actors[i].baseY < actors[j].baseY })
