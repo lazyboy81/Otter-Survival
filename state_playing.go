@@ -7,6 +7,7 @@ import (
 	"otter-survival/entity"
 	"otter-survival/map_maker"
 	"otter-survival/spawning"
+	"otter-survival/weapons"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -17,6 +18,8 @@ type Run struct {
 	enemies        *entity.EnemyManager
 	spawner        *spawning.Spawner
 	director       *spawning.Director
+	weapons        *weapons.Loadout
+	attacks        []weapons.Attack
 	camera         rl.Camera2D
 	elapsed        float32
 	debugCollision bool
@@ -42,6 +45,7 @@ func newRun(world *map_maker.WorldMap) *Run {
 		enemies:  entity.NewEnemyManager(player),
 		spawner:  director.Spawner,
 		director: director,
+		weapons:  weapons.NewLoadout(),
 		camera: rl.NewCamera2D(
 			rl.NewVector2(screenWidth/2, screenHeight/2),
 			player.Position, 0, ratio,
@@ -86,6 +90,7 @@ func (r *Run) Step(dt float32, direction rl.Vector2, world *map_maker.WorldMap) 
 	r.enemies.RemoveDead()
 	r.director.Update(dt, r.elapsed, map_maker.ViewBounds(screenWidth, screenHeight, r.camera), world.Collision, r.enemies)
 	r.enemies.Update(dt, world.Collision)
+	r.attacks = r.weapons.Update(dt, r.player, r.enemies.Enemies())
 	for _, enemy := range r.enemies.Enemies() {
 		r.player.ReceiveContact(enemy)
 	}
