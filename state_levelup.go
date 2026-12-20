@@ -11,13 +11,19 @@ func (g *Game) advancePlaying(dt float32, direction rl.Vector2) {
 	}
 	g.run.Step(dt, direction, g.world)
 	if !g.run.player.Health.Alive() {
-		g.transition(StateFinish)
+		g.transition(StateDefeat)
+	} else if g.run.won {
+		g.transition(StateVictory)
 	} else if g.run.progress.Pending > 0 {
 		g.transition(StateLevelUp)
 	}
 }
 
 func (g *Game) updateLevelUp() {
+	if rl.IsKeyPressed(rl.KeyEscape) {
+		g.transition(StatePaused)
+		return
+	}
 	g.run.ensureChoices()
 	selected := updateMenu(&g.upgradeSelection, g.choiceButtons())
 	for i, key := range []int32{rl.KeyOne, rl.KeyTwo, rl.KeyThree} {

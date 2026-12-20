@@ -27,7 +27,9 @@ These commands use the same map loader, movement, animation and camera/tile calc
 | --- | --- |
 | Start / Finish | Arrow keys, W/S or Tab to select; Enter or Space to confirm; mouse hover and click also work |
 | Start | Play starts a fresh run; Quit or Escape exits |
-| Playing | WASD moves; Escape or End run opens Finish; F3 toggles collision bounds |
+| Playing | WASD moves; Escape pauses; End run opens Finish; F3 toggles collision bounds |
+| Paused | Escape/Resume returns to the previous screen; Restart creates a new run; Main Menu discards the run |
+| Level up | 1-3, navigation/Enter or click selects one upgrade; the world stays frozen |
 | Finish | Restart creates a fresh run; Main Menu or Escape returns to Start |
 
 Closing the window exits from any screen. Ending a run is currently manual; death and boss victory will supply outcomes when combat is implemented.

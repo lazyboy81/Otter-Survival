@@ -9,6 +9,9 @@ const (
 	StatePlaying
 	StateFinish
 	StateLevelUp
+	StatePaused
+	StateVictory
+	StateDefeat
 )
 
 // Game owns application state. Assets and the static map live across runs.
@@ -21,6 +24,8 @@ type Game struct {
 	quit             bool
 	runError         string
 	upgradeSelection int
+	pauseSelection   int
+	resumeState      GameState
 }
 
 func newGame(world *map_maker.WorldMap) *Game {
@@ -34,13 +39,18 @@ func (g *Game) transition(next GameState) bool {
 		(g.state == StatePlaying && next == StateFinish) ||
 		(g.state == StatePlaying && next == StateLevelUp && g.run.progress.Pending > 0) ||
 		(g.state == StateLevelUp && next == StatePlaying && g.run.progress.Pending == 0) ||
-		(g.state == StateFinish && (next == StatePlaying || next == StateMenu))
+		((g.state == StatePlaying || g.state == StateLevelUp) && next == StatePaused) ||
+		(g.state == StatePaused && next == g.resumeState && ((next == StatePlaying && g.run.progress.Pending == 0) || next == StateLevelUp)) ||
+		(g.state == StatePaused && (next == StateFinish || next == StateMenu)) ||
+		(g.state == StatePlaying && next == StateDefeat && !g.run.player.Health.Alive()) ||
+		(g.state == StatePlaying && next == StateVictory && g.run.won && g.run.player.Health.Alive()) ||
+		((g.state == StateFinish || g.state == StateVictory || g.state == StateDefeat) && (next == StatePlaying || next == StateMenu))
 	if !allowed {
 		return false
 	}
 	switch next {
 	case StatePlaying:
-		if g.state == StateLevelUp {
+		if g.state == StateLevelUp || g.state == StatePaused {
 			break
 		}
 		run := newRun(g.world)
@@ -49,17 +59,24 @@ func (g *Game) transition(next GameState) bool {
 			return false
 		}
 		g.run = run
-	case StateFinish:
+	case StateFinish, StateVictory, StateDefeat:
 		g.finish = finishScreen{duration: g.run.elapsed}
+		g.finish.victory = next == StateVictory
 		if !g.run.player.Health.Alive() {
 			g.finish.defeated = true
 		}
 		g.run = nil
 	case StateMenu:
 		g.menu = menuScreen{}
+		g.run = nil
 	case StateLevelUp:
-		g.upgradeSelection = 0
+		if g.state != StatePaused {
+			g.upgradeSelection = 0
+		}
 		g.run.ensureChoices()
+	case StatePaused:
+		g.resumeState = g.state
+		g.pauseSelection = 0
 	}
 	g.state = next
 	g.runError = ""
@@ -72,10 +89,12 @@ func (g *Game) Update(dt float32) {
 		g.menu.Update(g)
 	case StatePlaying:
 		g.updatePlaying(dt)
-	case StateFinish:
+	case StateFinish, StateVictory, StateDefeat:
 		g.finish.Update(g)
 	case StateLevelUp:
 		g.updateLevelUp()
+	case StatePaused:
+		g.updatePaused()
 	}
 }
 
@@ -85,10 +104,12 @@ func (g *Game) Draw() {
 		g.menu.Draw()
 	case StatePlaying:
 		g.drawPlaying()
-	case StateFinish:
+	case StateFinish, StateVictory, StateDefeat:
 		g.finish.Draw()
 	case StateLevelUp:
 		g.drawLevelUp()
+	case StatePaused:
+		g.drawPaused()
 	}
 	if g.runError != "" {
 		drawCenteredText(g.runError, 556, 20, uiAccent)

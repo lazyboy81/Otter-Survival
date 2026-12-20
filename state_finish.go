@@ -6,6 +6,7 @@ type finishScreen struct {
 	selected int
 	duration float32
 	defeated bool
+	victory  bool
 }
 
 func (f *finishScreen) Update(g *Game) {
@@ -25,6 +26,9 @@ func (f *finishScreen) Draw() {
 	title := "RUN FINISHED"
 	if f.defeated {
 		title = "DEFEAT"
+	}
+	if f.victory {
+		title = "VICTORY"
 	}
 	drawScreenFrame(title, "Time in the ruins: "+formatDuration(f.duration))
 	drawMenu(screenButtons("Restart", "Main Menu"), f.selected)

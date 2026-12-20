@@ -38,6 +38,7 @@ type Run struct {
 	choices        []upgradeChoice
 	choiceVersion  uint64
 	upgradeRNG     *rand.Rand
+	won            bool
 	camera         rl.Camera2D
 	elapsed        float32
 	debugCollision bool
@@ -90,7 +91,11 @@ func (g *Game) updatePlaying(dt float32) {
 	endClicked := rl.IsMouseButtonPressed(rl.MouseButtonLeft) &&
 		rl.CheckCollisionPointRec(rl.GetMousePosition(), button.bounds)
 	// A manual ending until player death and boss victory are implemented.
-	if rl.IsKeyPressed(rl.KeyEscape) || endClicked {
+	if rl.IsKeyPressed(rl.KeyEscape) {
+		g.transition(StatePaused)
+		return
+	}
+	if endClicked {
 		g.transition(StateFinish)
 		return
 	}
@@ -211,7 +216,7 @@ func (g *Game) drawPlaying() {
 	button := endRunButton()
 	drawButton(button, rl.CheckCollisionPointRec(rl.GetMousePosition(), button.bounds))
 	rl.DrawRectangle(20, screenHeight-52, 550, 32, uiPanel)
-	rl.DrawText("WASD: move  Esc: end run  F3: collision", 32, screenHeight-46, 20, uiText)
+	rl.DrawText("WASD: move  Esc: pause  F3: collision", 32, screenHeight-46, 20, uiText)
 	if run.debugCollision {
 		rl.DrawRectangle(290, 20, 520, 32, uiPanel)
 		rl.DrawText("Red: solids  Green: feet  Blue: sprite", 302, 26, 20, uiText)
