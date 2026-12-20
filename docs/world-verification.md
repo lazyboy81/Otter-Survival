@@ -29,7 +29,7 @@ go run . verify-world --map assets/map/tideline_ruins_map.tmj --seed 166 --steps
 | Wall contact | Clear approaches to authored obstacle faces stop safely, then test movement along the wall |
 | Traversal and camera | Player movement and four existing enemy pursuit types stay valid across center/corner spawn regions; the clamped camera and rendered player stay aligned |
 
-The default 1000 steps exercise 5000 player updates and 20000 enemy updates. Enemies exist only in the verification scenario; this does not add live enemy spawning to the game. Assertions print the failing check and, for traversal, the seed, region and step.
+The default 1000 steps exercise 5000 player updates and 20000 enemy updates. Geometry diagnostics disable weapons and limit the cohort to four enemies; the normal game uses its timed spawn director. Assertions print the failing check and, for traversal, the seed, region and step.
 
 PNG dimensions are read using Go's image decoder, not GPU textures. The report states that visible flicker and final appearance require a rendered review; a headless pass cannot prove display output is correct.
 
@@ -52,7 +52,7 @@ go run . simulate --actor enemy --enemy-type wolf --x 0 --y 0 --steps 600 --json
 - `--dt`: seconds per update, greater than zero and at most one; defaults to 1/60.
 - `--json`: structured report with pass/failure, start/end coordinates and final animation source rectangle.
 
-A blocked or out-of-map starting position fails immediately. Simulation does not silently move it elsewhere. Enemies stop at walls using the shared resolver; local obstacle avoidance belongs to ONE-169. A stationary or blocked actor is a valid result, so inspect its start/end coordinates when testing progress.
+A blocked or out-of-map starting position fails immediately. Simulation does not silently move it elsewhere. Enemies use the shared resolver and local steering/obstacle avoidance. A stationary or blocked actor is a valid result, so inspect its start/end coordinates when testing progress. Player simulation uses the full run, automatically chooses from upgrade offers, and stops on death or victory. Use `--weapon all` to equip all three weapons in this diagnostic scenario. JSON also includes actual run statistics.
 
 ### Exit codes and automation
 

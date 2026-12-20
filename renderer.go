@@ -27,9 +27,13 @@ func (r *Renderer) DrawFrame(g *Game) {
 	g.Draw()
 	rl.EndTextureMode()
 	rl.BeginDrawing()
-	rl.ClearBackground(rl.Black)
-	drawTarget(r.ui, presentationRect(float32(rl.GetScreenWidth()), float32(rl.GetScreenHeight())))
+	r.drawPresentation(float32(rl.GetScreenWidth()), float32(rl.GetScreenHeight()))
 	rl.EndDrawing()
+}
+
+func (r *Renderer) drawPresentation(width, height float32) {
+	rl.ClearBackground(rl.Black)
+	drawTarget(r.ui, presentationRect(width, height))
 }
 
 func presentationRect(width, height float32) rl.Rectangle {
